@@ -1,0 +1,137 @@
+import { useState } from 'react';
+import { Mail, Phone, MapPin } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
+import { apiRequest } from '../utils/api';
+
+const FAQS = [
+  {
+    q: 'How long does delivery take?',
+    a: 'Standard orders arrive within 2–5 business days. Orders of ₹1,999 or more qualify for free delivery.',
+  },
+  {
+    q: 'What is your return & exchange policy?',
+    a: 'Unworn shoes in original packaging can be returned or exchanged within 30 days of delivery.',
+  },
+  {
+    q: 'Are all sneakers authentic?',
+    a: 'Yes, every pair sold on ShoeKart is 100% genuine and sourced directly from verified brand distributors.',
+  },
+];
+
+/**
+ * Customer support, contact form (saved to MongoDB), and FAQ page.
+ */
+export default function Contact() {
+  const { showToast } = useToast();
+  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
+  const [submitting, setSubmitting] = useState(false);
+
+  const update = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await apiRequest('/api/contact', {
+        method: 'POST',
+        body: form,
+      });
+      showToast('Message sent! Our support team will reply soon.');
+      setForm({ name: '', email: '', subject: '', message: '' });
+    } catch (err) {
+      showToast(err.message || 'Could not send message', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <main className="page">
+      <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
+        <section className="page-hero" style={{ gridTemplateColumns: '1fr', padding: '2rem 2.5rem' }}>
+          <div>
+            <span className="page-hero__eyebrow">24/7 Support</span>
+            <h1 className="section-title" style={{ color: '#fff' }}>
+              Contact &amp; Support
+            </h1>
+            <p className="page-hero__desc">
+              Questions about UK sizing, order tracking, or 30-day exchanges? Send us a note and
+              we&apos;ll get right back to you.
+            </p>
+          </div>
+        </section>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '2rem',
+            alignItems: 'start',
+          }}
+        >
+          <form className="form-page" style={{ maxWidth: '100%', margin: 0 }} onSubmit={handleSubmit}>
+            <h2 style={{ marginTop: 0 }}>Send a Message</h2>
+
+            <label htmlFor="c-name">Name</label>
+            <input id="c-name" required value={form.name} onChange={update('name')} placeholder="Your name" />
+
+            <label htmlFor="c-email">Email</label>
+            <input id="c-email" type="email" required value={form.email} onChange={update('email')} placeholder="you@example.com" />
+
+            <label htmlFor="c-subject">Subject</label>
+            <input id="c-subject" required value={form.subject} onChange={update('subject')} placeholder="Order inquiry / Sizing help" />
+
+            <label htmlFor="c-msg">Message</label>
+            <textarea id="c-msg" rows={4} required value={form.message} onChange={update('message')} placeholder="How can we help?" />
+
+            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={submitting}>
+              {submitting ? 'Sending...' : 'Send Message'}
+            </button>
+          </form>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            <div
+              style={{
+                background: 'var(--gray-100)',
+                padding: '1.5rem',
+                borderRadius: 'var(--radius-lg)',
+                display: 'grid',
+                gap: '1rem',
+              }}
+            >
+              <h2 style={{ margin: 0 }}>Reach Us Directly</h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <Mail size={18} /> <span>support@shoekart.in</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <Phone size={18} /> <span>+91 1800-555-0199</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <MapPin size={18} /> <span>Bengaluru, Karnataka, India</span>
+              </div>
+            </div>
+
+            <div
+              style={{
+                background: '#fff',
+                boxShadow: 'var(--shadow)',
+                padding: '1.5rem',
+                borderRadius: 'var(--radius-lg)',
+              }}
+            >
+              <h2 style={{ marginTop: 0 }}>Frequently Asked Questions</h2>
+              <div style={{ display: 'grid', gap: '1rem' }}>
+                {FAQS.map((item) => (
+                  <div key={item.q}>
+                    <h3 style={{ margin: '0 0 0.25rem', fontSize: '1rem' }}>{item.q}</h3>
+                    <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--gray-600)' }}>{item.a}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}

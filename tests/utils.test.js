@@ -1,0 +1,116 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { evaluatePromo } from '../frontend/src/utils/promos.js';
+import { filterProducts, searchProducts, sortProducts } from '../frontend/src/utils/filters.js';
+import { products } from '../frontend/src/data/products.js';
+
+describe('evaluatePromo', () => {
+  it('applies SUMMER50 percentage discount with cap for orders >= 999', () => {
+    const res = evaluatePromo('summer50', 2000);
+    assert.equal(res.valid, true);
+    assert.equal(res.promoDiscount, 300);
+    assert.equal(res.deliveryCharge, 0);
+  });
+
+  it('rejects SUMMER50 below minimum subtotal', () => {
+    const res = evaluatePromo('SUMMER50', 500);
+    assert.equal(res.valid, false);
+    assert.equal(res.promoDiscount, 0);
+  });
+
+  it('waives delivery fee for FREESHIP', () => {
+    const res = evaluatePromo('FREESHIP', 899);
+    assert.equal(res.valid, true);
+    assert.equal(res.deliveryCharge, 0);
+  });
+});
+
+describe('product filters and sorting', () => {
+  it('filters by category and brand', () => {
+    const filtered = filterProducts(products, { category: 'Running', brand: ['Nike'] });
+    assert.ok(filtered.length > 0);
+    assert.ok(filtered.every((p) => p.category === 'Running' && p.brand === 'Nike'));
+  });
+
+  it('searches by name or brand case-insensitively', () => {
+    const hits = searchProducts(products, 'jordan');
+    assert.ok(hits.some((p) => p.brand === 'Jordan'));
+  });
+
+  it('sorts ascending by price', () => {
+    const sorted = sortProducts(products, 'price-asc');
+    for (let i = 1; i < sorted.length; i++) {
+      assert.ok(sorted[i].price >= sorted[i - 1].price);
+    }
+  });
+});
+
+describe('3D GLB assets', () => {
+  it('assigns valid binary glTF 2.0 .glb models to products and hero', () => {
+    const seen = new Set(['/models/hero-sneaker.glb']);
+    for (const p of products) {
+      assert.ok(p.model3d && p.model3d.endsWith('.glb'), `Missing model3d on product ${p.id}`);
+      seen.add(p.model3d);
+    }
+    for (const rel of seen) {
+      const filePath = path.resolve('frontend/public', rel.replace(/^\//, ''));
+      const buf = fs.readFileSync(filePath);
+      assert.equal(buf.readUInt32LE(0), 0x46546c67, `${rel} missing glTF magic`);
+      assert.equal(buf.readUInt32LE(4), 2, `${rel} must be glTF version 2`);
+    }
+  });
+});
+
+describe('Product color image variants & 3D restriction', () => {
+  it('provides distinct studio JPG images and complete colorImages for every single product', () => {
+    assert.equal(products.length, 16);
+    for (const p of products) {
+      assert.ok(p.colors?.length >= 2, `Expected multiple colors on product ${p.id}`);
+      assert.ok(p.colorImages && typeof p.colorImages === 'object', `Missing colorImages on product ${p.id}`);
+
+      const seenUrls = new Set();
+      for (const color of p.colors) {
+        const imgUrl = p.colorImages[color];
+        assert.ok(imgUrl, `Missing colorImages entry for "${color}" on product ${p.id}`);
+        assert.match(imgUrl, /^\/images\/.*\.jpg$/i, `Old or non-JPG image on product ${p.id}: ${imgUrl}`);
+        assert.equal(seenUrls.has(imgUrl), false, `Duplicate color image ${imgUrl} on product ${p.id}`);
+        seenUrls.add(imgUrl);
+
+        const filePath = path.resolve('frontend', imgUrl.replace(/^\//, ''));
+        assert.ok(fs.existsSync(filePath), `Missing color image file: ${filePath}`);
+        assert.ok(fs.statSync(filePath).size > 20000, `Suspiciously small image: ${filePath}`);
+      }
+      for (const imgUrl of p.images) {
+        assert.match(imgUrl, /^\/images\/.*\.jpg$/i, `Legacy image remains on product ${p.id}: ${imgUrl}`);
+      }
+    }
+  });
+
+  it('keeps zero references to removed old PNG assets in frontend/backend sources', () => {
+    const legacy = ['main.png', 'shoe1.png', 'removebg-preview'];
+    const filesToCheck = [
+      'frontend/src/data/products.js',
+      'backend/data/products.js',
+      'frontend/src/pages/Offers.jsx',
+      'frontend/src/pages/About.jsx',
+      'frontend/src/pages/Admin.jsx',
+      'backend/routes/admin.js',
+    ];
+    for (const rel of filesToCheck) {
+      const src = fs.readFileSync(path.resolve(rel), 'utf8');
+      for (const token of legacy) {
+        assert.equal(src.includes(token), false, `Found removed asset "${token}" in ${rel}`);
+      }
+    }
+  });
+
+  it('keeps Product3DViewer restricted to Dashboard/Home and excluded from ProductDetails', () => {
+    const detailsSrc = fs.readFileSync(path.resolve('frontend/src/pages/ProductDetails.jsx'), 'utf8');
+    const heroSrc = fs.readFileSync(path.resolve('frontend/src/components/Hero.jsx'), 'utf8');
+    assert.equal(detailsSrc.includes('Product3DViewer'), false);
+    assert.equal(detailsSrc.includes('3D View'), false);
+    assert.equal(heroSrc.includes('Product3DViewer'), true);
+  });
+});

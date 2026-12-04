@@ -1,0 +1,372 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CheckCircle, CreditCard, FileText, ShieldCheck, X } from 'lucide-react';
+import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
+import { useProducts } from '../context/ProductsContext';
+import { useToast } from '../context/ToastContext';
+import { formatPrice } from '../data/products';
+import { apiRequest } from '../utils/api';
+import InvoiceModal from '../components/InvoiceModal';
+
+function loadRazorpayScript() {
+  return new Promise((resolve) => {
+    if (window.Razorpay) return resolve(true);
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+/**
+ * Checkout page supporting COD and Razorpay (with local test-simulation fallback).
+ */
+export default function Checkout() {
+  const { items, subtotal, promoCode, promoDiscount, deliveryCharge, total, clearCart } = useCart();
+  const { user, isAuthenticated } = useAuth();
+  const { refreshProducts } = useProducts();
+  const { showToast } = useToast();
+
+  const [form, setForm] = useState({
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    address: '',
+    city: '',
+    pincode: '',
+    payment: 'COD',
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState(null);
+  const [showInvoice, setShowInvoice] = useState(false);
+  const [simGateway, setSimGateway] = useState(null);
+
+  const update = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
+
+  const finalizeOrder = async (paymentDetails = {}) => {
+    const data = await apiRequest('/api/orders', {
+      method: 'POST',
+      body: {
+        customer: { name: form.name, email: form.email, phone: form.phone },
+        address: `${form.address}, ${form.city} ${form.pincode}`.trim(),
+        payment: form.payment,
+        promoCode,
+        paymentDetails,
+        items,
+      },
+    });
+    clearCart();
+    refreshProducts();
+    setPlacedOrder(data.order);
+    showToast('Order placed successfully!');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.email.trim() || !form.address.trim() || !form.city.trim()) {
+      showToast('Please fill in all required shipping fields', 'error');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      if (form.payment === 'COD') {
+        await finalizeOrder();
+        return;
+      }
+
+      const gateway = await apiRequest('/api/payments/create-order', {
+        method: 'POST',
+        body: { items, promoCode },
+      });
+
+      if (gateway.mode === 'test-sim') {
+        setSimGateway(gateway);
+        return;
+      }
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        showToast('Unable to load Razorpay Checkout SDK', 'error');
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: gateway.keyId,
+        amount: gateway.amount,
+        currency: gateway.currency,
+        name: 'ShoeKart',
+        description: `Order Payment (${items.length} items)`,
+        order_id: gateway.razorpayOrderId,
+        prefill: { name: form.name, email: form.email, contact: form.phone },
+        handler: async (resp) => {
+          try {
+            await finalizeOrder({
+              razorpayOrderId: resp.razorpay_order_id,
+              razorpayPaymentId: resp.razorpay_payment_id,
+              razorpaySignature: resp.razorpay_signature,
+            });
+          } catch (err) {
+            showToast(err.message || 'Payment verification failed', 'error');
+          }
+        },
+        theme: { color: '#0f1014' },
+      });
+      rzp.open();
+    } catch (err) {
+      showToast(err.message || 'Failed to place order', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const confirmSimPayment = async () => {
+    if (!simGateway) return;
+    setSubmitting(true);
+    try {
+      await finalizeOrder({
+        razorpayOrderId: simGateway.razorpayOrderId,
+        razorpayPaymentId: `pay_sim_${Date.now().toString(36)}`,
+      });
+      setSimGateway(null);
+    } catch (err) {
+      showToast(err.message || 'Payment failed', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (placedOrder) {
+    return (
+      <main className="page">
+        <div className="container" style={{ padding: '4rem 0', textAlign: 'center', maxWidth: 580 }}>
+          <CheckCircle size={56} color="#16a34a" style={{ margin: '0 auto 1rem' }} />
+          <h1 className="section-title">Order Confirmed!</h1>
+          <p className="section-sub" style={{ marginBottom: '1.5rem' }}>
+            Thank you, {placedOrder.customer.name}. Your order{' '}
+            <strong>{placedOrder.orderId}</strong> for <strong>{formatPrice(placedOrder.total)}</strong>{' '}
+            ({placedOrder.payment} · {placedOrder.paymentStatus}) has been saved.
+          </p>
+          <div style={{ display: 'flex', gap: '0.85rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-accent" onClick={() => setShowInvoice(true)}>
+              <FileText size={16} /> View / Print Invoice
+            </button>
+            {isAuthenticated && (
+              <Link to="/profile" className="btn btn-primary">
+                View Orders
+              </Link>
+            )}
+            <Link to="/shop" className="btn btn-outline">
+              Continue Shopping
+            </Link>
+          </div>
+        </div>
+        <InvoiceModal order={showInvoice ? placedOrder : null} onClose={() => setShowInvoice(false)} />
+      </main>
+    );
+  }
+
+  if (!items.length) {
+    return (
+      <main className="page">
+        <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
+          <h1 className="section-title">Nothing to Checkout</h1>
+          <p className="section-sub">Add items to your cart before checking out.</p>
+          <Link to="/shop" className="btn btn-primary">
+            Go to Shop
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="page">
+      <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
+        <h1 className="section-title">Checkout</h1>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '2rem',
+            alignItems: 'start',
+          }}
+        >
+          <form className="form-page" style={{ maxWidth: '100%', margin: 0 }} onSubmit={handleSubmit}>
+            <h2 style={{ marginTop: 0 }}>Shipping Details</h2>
+
+            <label htmlFor="co-name">Full Name *</label>
+            <input id="co-name" required value={form.name} onChange={update('name')} />
+
+            <label htmlFor="co-email">Email *</label>
+            <input id="co-email" type="email" required value={form.email} onChange={update('email')} />
+
+            <label htmlFor="co-phone">Phone *</label>
+            <input id="co-phone" type="tel" required value={form.phone} onChange={update('phone')} />
+
+            <label htmlFor="co-address">Street Address *</label>
+            <textarea id="co-address" rows={2} required value={form.address} onChange={update('address')} />
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div>
+                <label htmlFor="co-city">City *</label>
+                <input id="co-city" required value={form.city} onChange={update('city')} />
+              </div>
+              <div>
+                <label htmlFor="co-pin">PIN Code *</label>
+                <input id="co-pin" required value={form.pincode} onChange={update('pincode')} />
+              </div>
+            </div>
+
+            <label htmlFor="co-payment">Payment Method</label>
+            <select id="co-payment" value={form.payment} onChange={update('payment')}>
+              <option value="COD">Cash on Delivery</option>
+              <option value="UPI">UPI (Razorpay Test)</option>
+              <option value="Card">Credit / Debit Card (Razorpay Test)</option>
+            </select>
+
+            <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }} disabled={submitting}>
+              {submitting
+                ? 'Processing...'
+                : form.payment === 'COD'
+                  ? `Place Order (${formatPrice(total)})`
+                  : `Pay ${formatPrice(total)} via ${form.payment}`}
+            </button>
+          </form>
+
+          <aside
+            style={{
+              background: 'var(--gray-100)',
+              padding: '1.5rem',
+              borderRadius: 'var(--radius-lg)',
+            }}
+          >
+            <h2 style={{ marginTop: 0 }}>Order Summary</h2>
+            <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1rem' }}>
+              {items.map((item) => (
+                <li
+                  key={item.key}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    padding: '0.6rem 0',
+                    borderBottom: '1px solid var(--gray-200)',
+                    fontSize: '0.9rem',
+                  }}
+                >
+                  <span>
+                    {item.name} × {item.quantity} (UK {item.size})
+                  </span>
+                  <strong>{formatPrice(item.price * item.quantity)}</strong>
+                </li>
+              ))}
+            </ul>
+            <div style={{ display: 'grid', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>Subtotal</span>
+                <span>{formatPrice(subtotal)}</span>
+              </div>
+              {promoDiscount > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16a34a', fontWeight: 700 }}>
+                  <span>Promo ({promoCode})</span>
+                  <span>-{formatPrice(promoDiscount)}</span>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>Delivery</span>
+                <span>{deliveryCharge ? formatPrice(deliveryCharge) : 'Free'}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', marginTop: '0.5rem' }}>
+                <strong>Total</strong>
+                <strong>{formatPrice(total)}</strong>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      {simGateway && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Test Payment Gateway"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 2600,
+            background: 'rgba(15, 16, 20, 0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+          }}
+        >
+          <div
+            style={{
+              background: '#fff',
+              borderRadius: 'var(--radius-lg)',
+              maxWidth: 420,
+              width: '100%',
+              padding: '1.75rem',
+              position: 'relative',
+              boxShadow: 'var(--shadow-hover)',
+            }}
+          >
+            <button
+              type="button"
+              className="navbar__icon"
+              onClick={() => setSimGateway(null)}
+              aria-label="Cancel payment"
+              style={{ position: 'absolute', top: 14, right: 14 }}
+            >
+              <X size={18} />
+            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '0.75rem' }}>
+              <CreditCard size={22} color="var(--secondary)" />
+              <h2 style={{ margin: 0, fontSize: '1.2rem' }}>Razorpay Test Mode</h2>
+            </div>
+            <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: 'var(--gray-600)' }}>
+              Gateway Ref: <strong>{simGateway.razorpayOrderId}</strong>
+              <br />
+              Method: <strong>{form.payment}</strong>
+            </p>
+            <div
+              style={{
+                background: 'var(--gray-100)',
+                padding: '1rem',
+                borderRadius: 'var(--radius)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '1.25rem',
+              }}
+            >
+              <span>Payable Amount</span>
+              <strong style={{ fontSize: '1.25rem' }}>{formatPrice(simGateway.total)}</strong>
+            </div>
+            <p style={{ margin: '0 0 1rem', fontSize: '0.78rem', color: 'var(--gray-600)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <ShieldCheck size={15} color="#16a34a" />
+              Demo gateway active (add RAZORPAY_KEY_ID in server/.env for live Razorpay popup)
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ flex: 1 }}
+                disabled={submitting}
+                onClick={confirmSimPayment}
+              >
+                {submitting ? 'Confirming...' : 'Authorize Test Payment'}
+              </button>
+              <button type="button" className="btn btn-outline" onClick={() => setSimGateway(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
