@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle, CreditCard, FileText, ShieldCheck, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -29,15 +30,28 @@ export default function Checkout() {
   const { refreshProducts } = useProducts();
   const { showToast } = useToast();
 
+  const savedAddresses = user?.addresses || [];
+  const defaultAddr = savedAddresses.find((a) => a.isDefault) || savedAddresses[0] || null;
+
   const [form, setForm] = useState({
     name: user?.name || '',
     email: user?.email || '',
-    phone: user?.phone || '',
-    address: '',
-    city: '',
-    pincode: '',
+    phone: defaultAddr?.phone || user?.phone || '',
+    address: defaultAddr?.street || '',
+    city: defaultAddr?.city || '',
+    pincode: defaultAddr?.pincode || '',
     payment: 'COD',
   });
+
+  const applySavedAddress = (addr) => {
+    setForm((prev) => ({
+      ...prev,
+      address: addr.street || '',
+      city: addr.city || '',
+      pincode: addr.pincode || '',
+      phone: addr.phone || prev.phone,
+    }));
+  };
   const [submitting, setSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
   const [showInvoice, setShowInvoice] = useState(false);
@@ -197,6 +211,30 @@ export default function Checkout() {
           <form className="form-page" style={{ maxWidth: '100%', margin: 0 }} onSubmit={handleSubmit}>
             <h2 style={{ marginTop: 0 }}>Shipping Details</h2>
 
+            {savedAddresses.length > 0 && (
+              <div style={{ marginBottom: '1rem' }}>
+                <span style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--gray-600)', marginBottom: '0.45rem' }}>
+                  Use Saved Address
+                </span>
+                <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  {savedAddresses.map((addr, idx) => {
+                    const active = form.address === addr.street && form.city === addr.city;
+                    return (
+                      <button
+                        key={addr._id || idx}
+                        type="button"
+                        onClick={() => applySavedAddress(addr)}
+                        className={active ? 'btn btn-primary' : 'btn btn-outline'}
+                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
+                      >
+                        {addr.label || 'Address'} · {addr.city}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <label htmlFor="co-name">Full Name *</label>
             <input id="co-name" required value={form.name} onChange={update('name')} />
 
@@ -287,86 +325,97 @@ export default function Checkout() {
         </div>
       </div>
 
-      {simGateway && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Test Payment Gateway"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 2600,
-            background: 'rgba(15, 16, 20, 0.6)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem',
-          }}
-        >
-          <div
+      <AnimatePresence>
+        {simGateway && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Test Payment Gateway"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             style={{
-              background: '#fff',
-              borderRadius: 'var(--radius-lg)',
-              maxWidth: 420,
-              width: '100%',
-              padding: '1.75rem',
-              position: 'relative',
-              boxShadow: 'var(--shadow-hover)',
+              position: 'fixed',
+              inset: 0,
+              zIndex: 2600,
+              background: 'rgba(12, 13, 18, 0.62)',
+              backdropFilter: 'blur(8px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '1rem',
             }}
           >
-            <button
-              type="button"
-              className="navbar__icon"
-              onClick={() => setSimGateway(null)}
-              aria-label="Cancel payment"
-              style={{ position: 'absolute', top: 14, right: 14 }}
-            >
-              <X size={18} />
-            </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '0.75rem' }}>
-              <CreditCard size={22} color="var(--secondary)" />
-              <h2 style={{ margin: 0, fontSize: '1.2rem' }}>Razorpay Test Mode</h2>
-            </div>
-            <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: 'var(--gray-600)' }}>
-              Gateway Ref: <strong>{simGateway.razorpayOrderId}</strong>
-              <br />
-              Method: <strong>{form.payment}</strong>
-            </p>
-            <div
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               style={{
-                background: 'var(--gray-100)',
-                padding: '1rem',
-                borderRadius: 'var(--radius)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '1.25rem',
+                background: '#fff',
+                borderRadius: 'var(--radius-lg)',
+                maxWidth: 420,
+                width: '100%',
+                padding: '1.75rem',
+                position: 'relative',
+                boxShadow: 'var(--shadow-hover)',
               }}
             >
-              <span>Payable Amount</span>
-              <strong style={{ fontSize: '1.25rem' }}>{formatPrice(simGateway.total)}</strong>
-            </div>
-            <p style={{ margin: '0 0 1rem', fontSize: '0.78rem', color: 'var(--gray-600)', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <ShieldCheck size={15} color="#16a34a" />
-              Demo gateway active (add RAZORPAY_KEY_ID in server/.env for live Razorpay popup)
-            </p>
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
               <button
                 type="button"
-                className="btn btn-primary"
-                style={{ flex: 1 }}
-                disabled={submitting}
-                onClick={confirmSimPayment}
+                className="navbar__icon"
+                onClick={() => setSimGateway(null)}
+                aria-label="Cancel payment"
+                style={{ position: 'absolute', top: 14, right: 14 }}
               >
-                {submitting ? 'Confirming...' : 'Authorize Test Payment'}
+                <X size={18} />
               </button>
-              <button type="button" className="btn btn-outline" onClick={() => setSimGateway(null)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '0.75rem' }}>
+                <CreditCard size={22} color="var(--secondary)" />
+                <h2 style={{ margin: 0, fontSize: '1.2rem' }}>Razorpay Test Mode</h2>
+              </div>
+              <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: 'var(--gray-600)' }}>
+                Gateway Ref: <strong>{simGateway.razorpayOrderId}</strong>
+                <br />
+                Method: <strong>{form.payment}</strong>
+              </p>
+              <div
+                style={{
+                  background: 'var(--gray-100)',
+                  padding: '1rem',
+                  borderRadius: 'var(--radius)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '1.25rem',
+                }}
+              >
+                <span>Payable Amount</span>
+                <strong style={{ fontSize: '1.25rem' }}>{formatPrice(simGateway.total)}</strong>
+              </div>
+              <p style={{ margin: '0 0 1rem', fontSize: '0.78rem', color: 'var(--gray-600)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <ShieldCheck size={15} color="#16a34a" />
+                Demo gateway active (add RAZORPAY_KEY_ID in backend/.env for live Razorpay popup)
+              </p>
+              <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ flex: 1 }}
+                  disabled={submitting}
+                  onClick={confirmSimPayment}
+                >
+                  {submitting ? 'Confirming...' : 'Authorize Test Payment'}
+                </button>
+                <button type="button" className="btn btn-outline" onClick={() => setSimGateway(null)}>
+                  Cancel
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 }

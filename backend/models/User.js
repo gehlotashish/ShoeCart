@@ -16,6 +16,18 @@ const cartItemSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const addressSchema = new mongoose.Schema(
+  {
+    label: { type: String, default: 'Home', trim: true },
+    street: { type: String, required: true, trim: true },
+    city: { type: String, required: true, trim: true },
+    pincode: { type: String, default: '', trim: true },
+    phone: { type: String, default: '', trim: true },
+    isDefault: { type: Boolean, default: false },
+  },
+  { _id: true }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -25,6 +37,7 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
     cart: { type: [cartItemSchema], default: [] },
     wishlist: { type: [String], default: [] },
+    addresses: { type: [addressSchema], default: [] },
     resetTokenHash: { type: String, default: null },
     resetTokenExpires: { type: Date, default: null },
   },
@@ -38,6 +51,7 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
     email: this.email,
     phone: this.phone,
     role: this.role,
+    addresses: this.addresses || [],
   };
 };
 

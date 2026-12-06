@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { ShieldCheck, Truck, RotateCcw, Box, ArrowRight } from 'lucide-react';
 
 const HIGHLIGHTS = [
@@ -31,7 +32,12 @@ export default function About() {
   return (
     <main className="page">
       <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-        <section className="page-hero">
+        <motion.section
+          className="page-hero"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
           <div>
             <span className="page-hero__eyebrow">Our Story</span>
             <h1 className="section-title" style={{ color: '#fff' }}>
@@ -53,7 +59,7 @@ export default function About() {
               style={{ borderRadius: 'var(--radius-lg)', maxHeight: 220 }}
             />
           </div>
-        </section>
+        </motion.section>
 
         <div
           style={{
@@ -62,34 +68,35 @@ export default function About() {
             gap: '1.5rem',
           }}
         >
-          {HIGHLIGHTS.map(({ icon: Icon, title, desc }) => (
-            <div
+          {HIGHLIGHTS.map(({ icon: Icon, title, desc }, idx) => (
+            <motion.div
               key={title}
-              style={{
-                background: '#fff',
-                border: '1px solid var(--gray-200)',
-                boxShadow: 'var(--shadow)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '1.5rem',
-              }}
+              className="premium-card"
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.4, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+              style={{ padding: '1.6rem' }}
             >
               <div
                 style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  background: 'var(--accent)',
+                  width: 46,
+                  height: 46,
+                  borderRadius: 13,
+                  background: 'var(--black)',
+                  color: 'var(--accent)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  marginBottom: '1rem',
+                  marginBottom: '1.05rem',
+                  boxShadow: '0 8px 18px rgba(12, 13, 18, 0.16)',
                 }}
               >
                 <Icon size={22} />
               </div>
               <h2 style={{ fontSize: '1.1rem', margin: '0 0 0.5rem' }}>{title}</h2>
               <p style={{ margin: 0, color: 'var(--gray-600)', fontSize: '0.9rem' }}>{desc}</p>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>

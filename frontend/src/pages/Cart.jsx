@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trash2, ShoppingBag, Tag, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useProducts } from '../context/ProductsContext';
 import { useToast } from '../context/ToastContext';
+import { getAvailableStockForProduct } from '../utils/cartHelpers';
 import { formatPrice } from '../data/products';
 import QuantitySelector from '../components/QuantitySelector';
 
@@ -10,6 +12,7 @@ import QuantitySelector from '../components/QuantitySelector';
  * Full-page shopping cart view with promo code support, quantity controls, and checkout CTA.
  */
 export default function Cart() {
+  const { getProductById } = useProducts();
   const {
     items,
     removeFromCart,
@@ -85,16 +88,19 @@ export default function Cart() {
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {items.map((item) => (
+            {items.map((item) => {
+              const liveProd = getProductById(item.productId);
+              const maxQty = liveProd
+                ? Math.max(1, getAvailableStockForProduct(items, item.productId, liveProd.stock, item.key))
+                : 10;
+              return (
               <div
                 key={item.key}
+                className="premium-card"
                 style={{
                   display: 'flex',
                   gap: '1.25rem',
                   padding: '1.25rem',
-                  borderRadius: 'var(--radius-lg)',
-                  background: '#fff',
-                  boxShadow: 'var(--shadow)',
                   alignItems: 'center',
                   flexWrap: 'wrap',
                 }}
@@ -135,6 +141,7 @@ export default function Cart() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                   <QuantitySelector
                     value={item.quantity}
+                    max={maxQty}
                     onChange={(q) => updateQuantity(item.key, q)}
                   />
                   <strong style={{ minWidth: 75, textAlign: 'right' }}>
@@ -150,7 +157,8 @@ export default function Cart() {
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <aside

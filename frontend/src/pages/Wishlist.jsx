@@ -4,6 +4,7 @@ import { useProducts } from '../context/ProductsContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { addToCartWithToast } from '../utils/cartHelpers';
 import ProductGrid from '../components/ProductGrid';
 
 /**
@@ -18,10 +19,7 @@ export default function Wishlist() {
   const saved = products.filter((p) => ids.includes(p.id));
 
   const handleAdd = (p, size, color) => {
-    const chosenSize = size ?? p.sizes[0];
-    const chosenColor = color ?? p.colors[0];
-    addToCart(p, chosenSize, chosenColor, 1);
-    showToast(`${p.name} (${chosenColor}, UK ${chosenSize}) added to cart`);
+    addToCartWithToast(addToCart, showToast, p, size, color, 1);
   };
 
   return (

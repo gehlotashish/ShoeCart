@@ -6,7 +6,7 @@ const AuthContext = createContext(null);
 const USER_KEY = 'shoekart_user';
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => loadJSON(USER_KEY, null));
+  const [user, setUser] = useState(() => (getToken() ? loadJSON(USER_KEY, null) : null));
 
   useEffect(() => {
     if (user) saveJSON(USER_KEY, user);
@@ -14,7 +14,10 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   useEffect(() => {
-    if (!getToken()) return;
+    if (!getToken()) {
+      setUser(null);
+      return;
+    }
     apiRequest('/api/auth/me')
       .then((data) => {
         if (data.user) setUser(data.user);
@@ -35,9 +38,9 @@ export function AuthProvider({ children }) {
       });
       setToken(data.token);
       setUser(data.user);
-      return { ok: true };
+      return { ok: true, user: data.user };
     } catch (err) {
-      return { ok: false, message: err.message };
+      return { ok: false, message: err.message, status: err.status };
     }
   }, []);
 
@@ -49,9 +52,9 @@ export function AuthProvider({ children }) {
       });
       setToken(data.token);
       setUser(data.user);
-      return { ok: true };
+      return { ok: true, user: data.user };
     } catch (err) {
-      return { ok: false, message: err.message };
+      return { ok: false, message: err.message, status: err.status };
     }
   }, []);
 

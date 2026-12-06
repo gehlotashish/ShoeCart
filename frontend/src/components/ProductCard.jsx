@@ -37,6 +37,7 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
     (hovered && product.images.length > 1 ? product.images[1] : product.images[0]);
 
   const isStudioJpg = /\.jpe?g(\?|$)/i.test(previewSrc || '');
+  const outOfStock = Number(product.stock) <= 0;
 
   return (
     <motion.article
@@ -47,8 +48,17 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
       onMouseLeave={() => setHovered(false)}
     >
       <Link to={`/product/${product.id}`} className="product-card__image-wrap">
-        {product.discount > 0 && (
-          <span className="product-card__badge">-{product.discount}%</span>
+        {outOfStock ? (
+          <span
+            className="product-card__badge"
+            style={{ background: 'var(--gray-800)', color: '#fff' }}
+          >
+            Out of Stock
+          </span>
+        ) : (
+          product.discount > 0 && (
+            <span className="product-card__badge">-{product.discount}%</span>
+          )
         )}
         <div className="product-card__actions">
           <WishlistButton productId={product.id} />
@@ -145,11 +155,13 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
         <motion.button
           type="button"
           className="btn btn-primary product-card__add"
+          disabled={outOfStock}
           onClick={() => onAddToCart?.(product, selectedSize, selectedColor)}
-          whileTap={{ scale: 0.98 }}
+          whileTap={outOfStock ? undefined : { scale: 0.98 }}
+          style={outOfStock ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
         >
           <ShoppingBag size={15} />
-          Add UK {selectedSize}
+          {outOfStock ? 'Out of Stock' : `Add UK ${selectedSize}`}
         </motion.button>
       </div>
     </motion.article>

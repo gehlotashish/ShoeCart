@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { loadJSON, saveJSON } from '../utils/storage';
 import { apiRequest } from '../utils/api';
 import { evaluatePromo } from '../utils/promos';
+import { computeAddToCart, getAvailableStockForProduct } from '../utils/cartHelpers';
 import { useAuth } from './AuthContext';
+import { useProducts } from './ProductsContext';
 
 const CartContext = createContext(null);
 const STORAGE_KEY = 'shoekart_cart';
@@ -26,10 +28,13 @@ function mergeCartItems(localItems, remoteItems) {
 
 export function CartProvider({ children }) {
   const { isAuthenticated, user } = useAuth();
+  const { getProductById } = useProducts();
   const [items, setItems] = useState(() => loadJSON(STORAGE_KEY, []));
   const [promoCode, setPromoCode] = useState(() => loadJSON(PROMO_KEY, ''));
   const [drawerOpen, setDrawerOpen] = useState(false);
   const syncedUserRef = useRef(null);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
 
   useEffect(() => {
     saveJSON(STORAGE_KEY, items);
@@ -74,43 +79,42 @@ export function CartProvider({ children }) {
     apiRequest('/api/cart', { method: 'PUT', body: { items } }).catch(() => {});
   }, [items, isAuthenticated, user?.id]);
 
-  const addToCart = useCallback((product, size, color, quantity = 1) => {
-    setItems((prev) => {
-      const key = `${product.id}-${size}-${color}`;
-      const existing = prev.find((i) => i.key === key);
-      if (existing) {
-        return prev.map((i) =>
-          i.key === key ? { ...i, quantity: i.quantity + quantity } : i
-        );
+  const addToCart = useCallback(
+    (product, size, color, quantity = 1) => {
+      const liveProd = getProductById(product.id) || product;
+      const result = computeAddToCart(itemsRef.current, liveProd, size, color, quantity);
+      if (result.ok) {
+        itemsRef.current = result.items;
+        setItems(result.items);
       }
-      return [
-        ...prev,
-        {
-          key,
-          productId: product.id,
-          name: product.name,
-          brand: product.brand,
-          price: product.price,
-          oldPrice: product.oldPrice,
-          image: product.colorImages?.[color] || product.images[0],
-          size,
-          color,
-          quantity,
-        },
-      ];
-    });
-  }, []);
+      return result;
+    },
+    [getProductById]
+  );
 
   const removeFromCart = useCallback((key) => {
     setItems((prev) => prev.filter((i) => i.key !== key));
   }, []);
 
-  const updateQuantity = useCallback((key, quantity) => {
-    if (quantity < 1) return;
-    setItems((prev) =>
-      prev.map((i) => (i.key === key ? { ...i, quantity } : i))
-    );
-  }, []);
+  const updateQuantity = useCallback(
+    (key, quantity) => {
+      if (quantity < 1) return { ok: false, quantity: 1 };
+      const target = itemsRef.current.find((i) => i.key === key);
+      if (!target) return { ok: false, quantity };
+
+      const liveProd = getProductById(target.productId);
+      const maxForItem = liveProd
+        ? Math.max(1, getAvailableStockForProduct(itemsRef.current, target.productId, liveProd.stock, key))
+        : Infinity;
+      const clampedQty = Math.min(Math.max(1, Number(quantity) || 1), maxForItem);
+
+      setItems((prev) =>
+        prev.map((i) => (i.key === key ? { ...i, quantity: clampedQty } : i))
+      );
+      return { ok: clampedQty === quantity, quantity: clampedQty, max: maxForItem };
+    },
+    [getProductById]
+  );
 
   const clearCart = useCallback(() => {
     setItems([]);

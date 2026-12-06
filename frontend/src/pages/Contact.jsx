@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { Mail, Phone, MapPin } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../utils/api';
@@ -48,7 +49,13 @@ export default function Contact() {
   return (
     <main className="page">
       <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-        <section className="page-hero" style={{ gridTemplateColumns: '1fr', padding: '2rem 2.5rem' }}>
+        <motion.section
+          className="page-hero"
+          style={{ gridTemplateColumns: '1fr', padding: '2.25rem 2.5rem' }}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
           <div>
             <span className="page-hero__eyebrow">24/7 Support</span>
             <h1 className="section-title" style={{ color: '#fff' }}>
@@ -59,7 +66,7 @@ export default function Contact() {
               we&apos;ll get right back to you.
             </p>
           </div>
-        </section>
+        </motion.section>
 
         <div
           style={{
@@ -91,10 +98,10 @@ export default function Contact() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             <div
+              className="premium-card"
               style={{
-                background: 'var(--gray-100)',
-                padding: '1.5rem',
-                borderRadius: 'var(--radius-lg)',
+                background: 'var(--gray-50)',
+                padding: '1.6rem',
                 display: 'grid',
                 gap: '1rem',
               }}
@@ -112,11 +119,9 @@ export default function Contact() {
             </div>
 
             <div
+              className="premium-card"
               style={{
-                background: '#fff',
-                boxShadow: 'var(--shadow)',
-                padding: '1.5rem',
-                borderRadius: 'var(--radius-lg)',
+                padding: '1.6rem',
               }}
             >
               <h2 style={{ marginTop: 0 }}>Frequently Asked Questions</h2>

@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { Router } from 'express';
@@ -10,11 +11,28 @@ import ContactMessage from '../models/ContactMessage.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadDir = path.resolve(__dirname, '../uploads');
-fs.mkdirSync(uploadDir, { recursive: true });
+const localUploadDir = path.resolve(__dirname, '../uploads');
+
+function resolveUploadDir() {
+  const target = process.env.VERCEL ? path.join(os.tmpdir(), 'shoekart-uploads') : localUploadDir;
+  try {
+    fs.mkdirSync(target, { recursive: true });
+    return target;
+  } catch {
+    const fallback = path.join(os.tmpdir(), 'shoekart-uploads');
+    fs.mkdirSync(fallback, { recursive: true });
+    return fallback;
+  }
+}
 
 const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, uploadDir),
+  destination: (_req, _file, cb) => {
+    try {
+      cb(null, resolveUploadDir());
+    } catch (err) {
+      cb(err);
+    }
+  },
   filename: (_req, file, cb) => {
     const safeExt = path.extname(file.originalname).toLowerCase();
     const base = path.basename(file.originalname, safeExt).replace(/[^a-z0-9-_]/gi, '-').slice(0, 40);
@@ -69,6 +87,45 @@ router.get('/stats', async (_req, res, next) => {
   }
 });
 
+function normalizeColors(rawColors) {
+  const list = Array.isArray(rawColors)
+    ? rawColors
+    : typeof rawColors === 'string'
+      ? rawColors.split(',')
+      : [];
+  return [...new Set(list.map((c) => String(c || '').trim()).filter(Boolean))];
+}
+
+function normalizeSizes(rawSizes) {
+  const list = Array.isArray(rawSizes)
+    ? rawSizes
+    : typeof rawSizes === 'string'
+      ? rawSizes.split(',')
+      : [];
+  return [...new Set(list.map(Number).filter((n) => Number.isFinite(n) && n > 0))].sort(
+    (a, b) => a - b
+  );
+}
+
+function normalizeColorImages(rawMap) {
+  if (!rawMap || typeof rawMap !== 'object') return null;
+  const cleaned = {};
+  for (const [color, url] of Object.entries(rawMap)) {
+    const k = String(color || '').trim();
+    const v = String(url || '').trim();
+    if (k && v) cleaned[k] = v;
+  }
+  return Object.keys(cleaned).length ? cleaned : null;
+}
+
+function mergeProductImages(rawImages, colorImages) {
+  const base = Array.isArray(rawImages)
+    ? rawImages.map((u) => String(u || '').trim()).filter(Boolean)
+    : [];
+  const variantUrls = colorImages ? Object.values(colorImages) : [];
+  return [...new Set([...base, ...variantUrls])];
+}
+
 router.post('/products', async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -80,6 +137,11 @@ router.post('/products', async (req, res, next) => {
     const oldPrice = Number(body.oldPrice) || price;
     const discount = oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
 
+    const colors = normalizeColors(body.colors);
+    const sizes = normalizeSizes(body.sizes);
+    const colorImages = normalizeColorImages(body.colorImages);
+    const images = mergeProductImages(body.images, colorImages);
+
     const product = await Product.create({
       id,
       name: body.name.trim(),
@@ -89,10 +151,10 @@ router.post('/products', async (req, res, next) => {
       oldPrice,
       discount,
       description: String(body.description || '').trim(),
-      colors: Array.isArray(body.colors) && body.colors.length ? body.colors : ['Black', 'White'],
-      colorImages: body.colorImages && typeof body.colorImages === 'object' ? body.colorImages : null,
-      sizes: Array.isArray(body.sizes) && body.sizes.length ? body.sizes : [7, 8, 9, 10, 11],
-      images: Array.isArray(body.images) && body.images.length ? body.images : ['/images/future-alpha-volt.jpg'],
+      colors: colors.length ? colors : ['Black', 'White'],
+      colorImages,
+      sizes: sizes.length ? sizes : [7, 8, 9, 10, 11],
+      images: images.length ? images : ['/images/future-alpha-volt.jpg'],
       model3d: body.model3d || null,
       stock: Number(body.stock ?? 20),
       featured: Boolean(body.featured),
@@ -117,6 +179,8 @@ router.put('/products/:id', async (req, res, next) => {
       'featured',
       'newArrival',
       'description',
+      'colors',
+      'sizes',
       'colorImages',
       'images',
       'model3d',
@@ -124,6 +188,23 @@ router.put('/products/:id', async (req, res, next) => {
     const updates = {};
     for (const key of allowed) {
       if (req.body?.[key] !== undefined) updates[key] = req.body[key];
+    }
+    if (updates.colors !== undefined) {
+      const normalizedColors = normalizeColors(updates.colors);
+      if (normalizedColors.length) updates.colors = normalizedColors;
+      else delete updates.colors;
+    }
+    if (updates.sizes !== undefined) {
+      const normalizedSizes = normalizeSizes(updates.sizes);
+      if (normalizedSizes.length) updates.sizes = normalizedSizes;
+      else delete updates.sizes;
+    }
+    if (updates.colorImages !== undefined) {
+      updates.colorImages = normalizeColorImages(updates.colorImages);
+    }
+    if (updates.images !== undefined || updates.colorImages !== undefined) {
+      const merged = mergeProductImages(updates.images, updates.colorImages);
+      if (merged.length) updates.images = merged;
     }
     if (updates.price !== undefined || updates.oldPrice !== undefined) {
       const existing = await Product.findOne({ id });

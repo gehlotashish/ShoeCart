@@ -2,39 +2,51 @@ import { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
+import { formatPrice, getProductById as getStaticProductById } from '../data/products';
+import { useProducts } from '../context/ProductsContext';
 import Loader from './Loader';
 
 const Product3DViewer = lazy(() => import('./Product3DViewer'));
 
+const heroContainer = {
+  hidden: {},
+  show: {
+    transition: { staggerChildren: 0.08, delayChildren: 0.04 },
+  },
+};
+
+const heroItem = {
+  hidden: { opacity: 0, y: 18 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+};
+
 export default function Hero() {
+  const { getProductById } = useProducts();
+  const heroShoe = getProductById('16') || getStaticProductById('16');
   return (
     <div className="hero-wrap">
       <section className="container hero">
-        <motion.div
-          initial={{ opacity: 0, x: -24 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <p className="hero__eyebrow">
+        <motion.div variants={heroContainer} initial="hidden" animate="show">
+          <motion.p className="hero__eyebrow" variants={heroItem}>
             <Sparkles size={14} /> 2026 Sneaker Drop
-          </p>
-          <h1 className="hero__title">
+          </motion.p>
+          <motion.h1 className="hero__title" variants={heroItem}>
             STEP INTO THE <span>FUTURE</span>
-          </h1>
-          <p className="hero__sub">
+          </motion.h1>
+          <motion.p className="hero__sub" variants={heroItem}>
             Discover race-day runners, court icons, and street-ready silhouettes built for all-day
             comfort and standout style.
-          </p>
-          <div className="hero__btns">
+          </motion.p>
+          <motion.div className="hero__btns" variants={heroItem}>
             <Link to="/shop" className="btn btn-primary">
               Shop Now <ArrowRight size={18} />
             </Link>
             <Link to="/offers" className="btn btn-outline">
               View Offers
             </Link>
-          </div>
+          </motion.div>
 
-          <div className="hero__stats">
+          <motion.div className="hero__stats" variants={heroItem}>
             <div className="hero__stat">
               <strong>16+</strong>
               <span>Curated Drops</span>
@@ -47,14 +59,14 @@ export default function Hero() {
               <strong>Free Delivery</strong>
               <span>Orders ₹1,999+</span>
             </div>
-          </div>
+          </motion.div>
         </motion.div>
 
         <motion.div
           className="hero__canvas"
-          initial={{ opacity: 0, scale: 0.97 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.45, delay: 0.1 }}
+          initial={{ opacity: 0, scale: 0.95, y: 14 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
         >
           <Suspense fallback={<Loader label="Loading 3D sneaker" />}>
             <Product3DViewer
@@ -62,7 +74,7 @@ export default function Hero() {
               accent="#E5FF00"
               height="100%"
               showBadge
-              badgeLabel="360° View"
+              badgeLabel="360° Studio"
               showControls
             />
           </Suspense>
@@ -70,9 +82,12 @@ export default function Hero() {
           <div
             style={{
               position: 'absolute',
-              bottom: 18,
-              left: 18,
-              right: 18,
+              bottom: 0,
+              left: 0,
+              right: 0,
+              padding: '2.25rem 18px 18px',
+              background:
+                'linear-gradient(to top, rgba(10, 11, 15, 0.94) 0%, rgba(10, 11, 15, 0.56) 58%, transparent 100%)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -82,17 +97,17 @@ export default function Hero() {
             }}
           >
             <div style={{ color: '#fff' }}>
-              <strong style={{ display: 'block', fontSize: '1.1rem' }}>
-                Future Step Alpha · ₹2,199
+              <strong style={{ display: 'block', fontSize: '1.1rem', letterSpacing: '-0.01em' }}>
+                {heroShoe.name} · {formatPrice(heroShoe.price)}
               </strong>
-              <span style={{ fontSize: '0.8rem', color: '#a1a1aa' }}>
-                27% Off · Drag to rotate 360°
+              <span style={{ fontSize: '0.8rem', color: '#b4bac6' }}>
+                {heroShoe.discount > 0 ? `${heroShoe.discount}% Off · ` : ''}Drag to rotate 360°
               </span>
             </div>
             <Link
               to="/product/16"
               className="btn btn-accent"
-              style={{ padding: '0.55rem 1.1rem', fontSize: '0.85rem', pointerEvents: 'auto' }}
+              style={{ padding: '0.55rem 1.15rem', fontSize: '0.85rem', pointerEvents: 'auto' }}
             >
               Explore Pair
             </Link>

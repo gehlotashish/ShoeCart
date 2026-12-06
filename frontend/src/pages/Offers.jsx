@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Copy, Tag, Check, Sparkles } from 'lucide-react';
 import { useProducts } from '../context/ProductsContext';
 import ProductGrid from '../components/ProductGrid';
 import QuickViewModal from '../components/QuickViewModal';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { addToCartWithToast } from '../utils/cartHelpers';
 import { PROMOS } from '../utils/promos';
 
 const DEALS = [
@@ -45,7 +47,12 @@ export default function Offers() {
   return (
     <main className="page">
       <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-        <section className="page-hero">
+        <motion.section
+          className="page-hero"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
           <div>
             <span className="page-hero__eyebrow">
               <Sparkles size={13} /> Limited Time Deals
@@ -65,13 +72,20 @@ export default function Offers() {
               style={{ borderRadius: 'var(--radius-lg)', maxHeight: 220 }}
             />
           </div>
-        </section>
+        </motion.section>
 
         <div className="promo-tickets-grid">
-          {DEALS.map((deal) => {
+          {DEALS.map((deal, idx) => {
             const active = promoCode === deal.code;
             return (
-              <div key={deal.code} className={`promo-ticket ${active ? 'is-active' : ''}`}>
+              <motion.div
+                key={deal.code}
+                className={`promo-ticket ${active ? 'is-active' : ''}`}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.38, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+              >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                   <span className="promo-ticket__code">{deal.code}</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.8rem', fontWeight: 700, color: 'var(--secondary)' }}>
@@ -104,7 +118,7 @@ export default function Offers() {
                     <Copy size={14} />
                   </button>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
@@ -122,10 +136,7 @@ export default function Offers() {
           products={discounted}
           onQuickView={setQuickProduct}
           onAddToCart={(p, size, color) => {
-            const chosenSize = size ?? p.sizes[0];
-            const chosenColor = color ?? p.colors[0];
-            addToCart(p, chosenSize, chosenColor, 1);
-            showToast(`${p.name} (${chosenColor}, UK ${chosenSize}) added to cart`);
+            addToCartWithToast(addToCart, showToast, p, size, color, 1);
           }}
         />
       </div>

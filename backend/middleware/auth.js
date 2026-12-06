@@ -1,7 +1,14 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
-const getSecret = () => process.env.JWT_SECRET || 'shoekart_dev_secret_change_me';
+const getSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  if (!secret && isProd) {
+    throw new Error('JWT_SECRET environment variable is required in production.');
+  }
+  return secret || 'shoekart_dev_secret_change_me';
+};
 
 /**
  * Sign a JWT token for a given user ID.

@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { evaluatePromo } from '../frontend/src/utils/promos.js';
 import { filterProducts, searchProducts, sortProducts } from '../frontend/src/utils/filters.js';
+import { apiRequest, buildApiUrl } from '../frontend/src/utils/api.js';
+import { computeAddToCart, getAvailableStockForProduct } from '../frontend/src/utils/cartHelpers.js';
 import { products } from '../frontend/src/data/products.js';
 
 describe('evaluatePromo', () => {
@@ -59,6 +61,11 @@ describe('3D GLB assets', () => {
       const buf = fs.readFileSync(filePath);
       assert.equal(buf.readUInt32LE(0), 0x46546c67, `${rel} missing glTF magic`);
       assert.equal(buf.readUInt32LE(4), 2, `${rel} must be glTF version 2`);
+      const jsonLen = buf.readUInt32LE(12);
+      assert.ok(buf.length >= 20 + jsonLen, `${rel} truncated GLB payload`);
+      if (rel === '/models/hero-sneaker.glb') {
+        assert.ok(buf.length < 6 * 1024 * 1024, `hero-sneaker.glb exceeds 6 MiB budget (${buf.length} bytes)`);
+      }
     }
   });
 });
@@ -112,5 +119,97 @@ describe('Product color image variants & 3D restriction', () => {
     assert.equal(detailsSrc.includes('Product3DViewer'), false);
     assert.equal(detailsSrc.includes('3D View'), false);
     assert.equal(heroSrc.includes('Product3DViewer'), true);
+  });
+
+  it('never exposes admin passwords or secrets in frontend source files', () => {
+    const adminSrc = fs.readFileSync(path.resolve('frontend/src/pages/Admin.jsx'), 'utf8');
+    const loginSrc = fs.readFileSync(path.resolve('frontend/src/pages/Login.jsx'), 'utf8');
+    assert.equal(adminSrc.includes('Admin@123'), false);
+    assert.equal(loginSrc.includes('Admin@123'), false);
+    assert.equal(adminSrc.includes('shoekart_dev_secret'), false);
+  });
+});
+
+describe('API client error mapping and URL normalization', () => {
+  it('normalizes paths without double slashes', () => {
+    assert.equal(buildApiUrl('/api/auth/login'), '/api/auth/login');
+    assert.equal(buildApiUrl('api/auth/login'), '/api/auth/login');
+  });
+
+  it('maps network failures, 404 HTML/auth errors, 401, and 5xx cleanly without raw Failed to fetch', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+
+    try {
+      globalThis.fetch = async () => {
+        throw new TypeError('Failed to fetch');
+      };
+      await assert.rejects(
+        () => apiRequest('/api/auth/login', { method: 'POST', body: {} }),
+        (err) => err.message.includes('Backend unavailable') && !err.message.includes('Failed to fetch')
+      );
+
+      globalThis.fetch = async () =>
+        new Response('<html><body>SPA</body></html>', {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        });
+      await assert.rejects(
+        () => apiRequest('/api/auth/login', { method: 'POST', body: {} }),
+        /Authentication endpoint not found/
+      );
+
+      globalThis.fetch = async () =>
+        new Response('', { status: 404, headers: { 'content-type': 'text/plain' } });
+      await assert.rejects(
+        () => apiRequest('/api/auth/login', { method: 'POST', body: {} }),
+        /Authentication endpoint not found \(404\)/
+      );
+
+      globalThis.fetch = async () =>
+        new Response('', { status: 503, headers: { 'content-type': 'text/plain' } });
+      await assert.rejects(
+        () => apiRequest('/api/auth/login', { method: 'POST', body: {} }),
+        /Backend unavailable/
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});
+
+describe('Cart stock enforcement helpers', () => {
+  const sampleProd = {
+    id: '99',
+    name: 'Stock Test Shoe',
+    brand: 'Nike',
+    price: 1999,
+    oldPrice: 2499,
+    images: ['/images/vomero-blue.jpg'],
+    stock: 3,
+  };
+
+  it('blocks adding out-of-stock products', () => {
+    const res = computeAddToCart([], { ...sampleProd, stock: 0 }, 9, 'Blue', 1);
+    assert.equal(res.ok, false);
+    assert.equal(res.reason, 'out_of_stock');
+    assert.equal(res.items.length, 0);
+  });
+
+  it('clamps quantities across variants of the same product and computes remaining room', () => {
+    const step1 = computeAddToCart([], sampleProd, 8, 'Black', 2);
+    assert.equal(step1.ok, true);
+    assert.equal(step1.added, 2);
+    assert.equal(getAvailableStockForProduct(step1.items, '99', 3), 1);
+
+    const step2 = computeAddToCart(step1.items, sampleProd, 9, 'White', 5);
+    assert.equal(step2.ok, true);
+    assert.equal(step2.added, 1);
+    assert.equal(step2.clamped, true);
+
+    const step3 = computeAddToCart(step2.items, sampleProd, 10, 'Red', 1);
+    assert.equal(step3.ok, false);
+    assert.equal(step3.reason, 'stock_limit');
+    assert.equal(getAvailableStockForProduct(step2.items, '99', 3, '99-8-Black'), 2);
   });
 });

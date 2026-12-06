@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -7,9 +7,11 @@ import { useToast } from '../context/ToastContext';
  * Login page authenticating existing users via AuthContext & backend JWT API.
  */
 export default function Login() {
-  const { login, isAuthenticated } = useAuth();
+  const { user, login, isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,7 +19,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to="/profile" replace />;
+    return <Navigate to={from || (user?.role === 'admin' ? '/admin' : '/profile')} replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -31,7 +33,8 @@ export default function Login() {
       return;
     }
     showToast('Welcome back!');
-    navigate('/profile');
+    const target = from || (res.user?.role === 'admin' ? '/admin' : '/profile');
+    navigate(target, { replace: true });
   };
 
   return (

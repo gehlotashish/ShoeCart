@@ -7,6 +7,7 @@ import { useProducts } from '../context/ProductsContext';
 import { searchProducts, sortProducts } from '../utils/filters';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { addToCartWithToast } from '../utils/cartHelpers';
 
 /**
  * Search results page matching query string `?q=` against product name, brand, and category.
@@ -74,10 +75,7 @@ export default function SearchResults() {
           products={results}
           onQuickView={setQuickProduct}
           onAddToCart={(p, size, color) => {
-            const chosenSize = size ?? p.sizes[0];
-            const chosenColor = color ?? p.colors[0];
-            addToCart(p, chosenSize, chosenColor, 1);
-            showToast(`${p.name} (${chosenColor}, UK ${chosenSize}) added to cart`);
+            addToCartWithToast(addToCart, showToast, p, size, color, 1);
           }}
           emptyMessage={`No shoes matched "${query}". Try searching for Nike, Running, or Jordan.`}
         />

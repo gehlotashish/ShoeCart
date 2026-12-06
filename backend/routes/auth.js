@@ -3,6 +3,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import { requireAuth, signToken } from '../middleware/auth.js';
+import { seedIfEmpty } from '../seed.js';
 
 const router = Router();
 
@@ -47,11 +48,18 @@ router.post('/login', async (req, res, next) => {
       return res.status(400).json({ message: 'Email and password are required.' });
     }
 
-    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if ((await User.countDocuments()) === 0) {
+      await seedIfEmpty();
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
     if (!user || !(await bcrypt.compare(password, user.password))) {
+      console.warn(`[auth/login] Failed login attempt for ${normalizedEmail}`);
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
+    console.info(`[auth/login] Authenticated ${user.role} account ${normalizedEmail}`);
     res.json({ token: signToken(user._id), user: user.toSafeJSON() });
   } catch (err) {
     next(err);
@@ -126,12 +134,37 @@ router.get('/me', requireAuth, (req, res) => {
 
 router.put('/profile', requireAuth, async (req, res, next) => {
   try {
-    const { name, phone } = req.body || {};
+    const { name, phone, addresses } = req.body || {};
     if (typeof name === 'string' && name.trim()) {
       req.user.name = name.trim();
     }
     if (typeof phone === 'string') {
       req.user.phone = phone.trim();
+    }
+    if (Array.isArray(addresses)) {
+      const cleaned = addresses
+        .slice(0, 6)
+        .filter((a) => a && String(a.street || '').trim() && String(a.city || '').trim())
+        .map((a) => ({
+          ...(a._id ? { _id: a._id } : {}),
+          label: String(a.label || 'Home').trim().slice(0, 30),
+          street: String(a.street).trim(),
+          city: String(a.city).trim(),
+          pincode: String(a.pincode || '').trim(),
+          phone: String(a.phone || '').trim(),
+          isDefault: Boolean(a.isDefault),
+        }));
+      if (cleaned.length && !cleaned.some((a) => a.isDefault)) {
+        cleaned[0].isDefault = true;
+      }
+      let seenDefault = false;
+      for (const addr of cleaned) {
+        if (addr.isDefault) {
+          if (seenDefault) addr.isDefault = false;
+          seenDefault = true;
+        }
+      }
+      req.user.addresses = cleaned;
     }
     await req.user.save();
     res.json({ user: req.user.toSafeJSON() });

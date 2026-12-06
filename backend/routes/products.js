@@ -103,8 +103,13 @@ router.post('/:id/reviews', requireAuth, async (req, res, next) => {
       return res.status(404).json({ message: 'Product not found.' });
     }
 
+    const userId = req.user._id.toString();
+    if (product.reviewsList.some((r) => r.userId === userId)) {
+      return res.status(409).json({ message: 'You have already reviewed this product.' });
+    }
+
     const review = {
-      userId: req.user._id.toString(),
+      userId,
       userName: req.user.name,
       rating,
       comment,

@@ -19,6 +19,7 @@ import { useToast } from '../context/ToastContext';
 import { apiRequest, apiUpload } from '../utils/api';
 
 const ORDER_STATUSES = ['Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+const UK_SIZE_OPTIONS = [6, 7, 8, 9, 10, 11, 12];
 
 const EMPTY_PRODUCT = {
   name: '',
@@ -30,15 +31,209 @@ const EMPTY_PRODUCT = {
   description: '',
   image: '/images/future-alpha-volt.jpg',
   model3d: '/models/sneaker-volt.glb',
+  colors: ['Black', 'White'],
+  sizes: [7, 8, 9, 10, 11],
+  colorImages: {},
   newArrival: true,
   featured: false,
 };
+
+function buildProductPayload(prod) {
+  const colors = (prod.colors || []).map((c) => c.trim()).filter(Boolean);
+  const sizes = [...new Set((prod.sizes || []).map(Number).filter((n) => n > 0))].sort((a, b) => a - b);
+  const colorImages = {};
+  for (const c of colors) {
+    const url = String(prod.colorImages?.[c] || '').trim();
+    if (url) colorImages[c] = url;
+  }
+  const primary = String(prod.image || '').trim() || '/images/future-alpha-volt.jpg';
+  const images = [...new Set([primary, ...Object.values(colorImages)])];
+  return {
+    colors: colors.length ? colors : ['Black', 'White'],
+    sizes: sizes.length ? sizes : [7, 8, 9, 10, 11],
+    colorImages: Object.keys(colorImages).length ? colorImages : null,
+    images,
+    model3d: prod.model3d || null,
+  };
+}
+
+function ProductVariantFields({ value, onChange, uploading, onUpload }) {
+  const [newColor, setNewColor] = useState('');
+  const colors = value.colors || [];
+  const sizes = value.sizes || [];
+  const colorImages = value.colorImages || {};
+
+  const toggleSize = (sz) => {
+    const exists = sizes.includes(sz);
+    if (exists && sizes.length <= 1) return;
+    const next = exists ? sizes.filter((s) => s !== sz) : [...sizes, sz].sort((a, b) => a - b);
+    onChange({ ...value, sizes: next });
+  };
+
+  const addColor = () => {
+    const trimmed = newColor.trim();
+    if (!trimmed || colors.some((c) => c.toLowerCase() === trimmed.toLowerCase())) return;
+    onChange({ ...value, colors: [...colors, trimmed] });
+    setNewColor('');
+  };
+
+  const removeColor = (color) => {
+    if (colors.length <= 1) return;
+    const nextImages = { ...colorImages };
+    delete nextImages[color];
+    onChange({
+      ...value,
+      colors: colors.filter((c) => c !== color),
+      colorImages: nextImages,
+    });
+  };
+
+  const updateColorImage = (color, url) => {
+    onChange({
+      ...value,
+      colorImages: { ...colorImages, [color]: url },
+    });
+  };
+
+  return (
+    <div style={{ display: 'grid', gap: '0.85rem', marginTop: '0.75rem', marginBottom: '0.75rem' }}>
+      <div>
+        <span style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '0.4rem' }}>
+          Sizes (UK)
+        </span>
+        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+          {UK_SIZE_OPTIONS.map((sz) => {
+            const active = sizes.includes(sz);
+            return (
+              <button
+                key={sz}
+                type="button"
+                onClick={() => toggleSize(sz)}
+                style={{
+                  minWidth: 38,
+                  height: 34,
+                  borderRadius: 8,
+                  border: active ? '2px solid var(--black)' : '1.5px solid var(--gray-200)',
+                  background: active ? 'var(--black)' : '#fff',
+                  color: active ? '#fff' : 'var(--black)',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
+                }}
+              >
+                {sz}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <span style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '0.4rem' }}>
+          Colors &amp; Color-Specific Images
+        </span>
+        <div style={{ display: 'grid', gap: '0.5rem' }}>
+          {colors.map((c) => (
+            <div
+              key={c}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '110px 1fr auto auto',
+                gap: '0.5rem',
+                alignItems: 'center',
+              }}
+            >
+              <span
+                style={{
+                  fontWeight: 700,
+                  fontSize: '0.84rem',
+                  padding: '0.4rem 0.6rem',
+                  background: 'var(--gray-100)',
+                  borderRadius: 8,
+                  textAlign: 'center',
+                }}
+              >
+                {c}
+              </span>
+              <input
+                value={colorImages[c] || ''}
+                onChange={(e) => updateColorImage(c, e.target.value)}
+                placeholder={`/images/${c.toLowerCase()}.jpg (optional)`}
+                aria-label={`${c} image URL`}
+                style={{ margin: 0 }}
+              />
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  cursor: 'pointer',
+                  color: 'var(--secondary)',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  margin: 0,
+                }}
+              >
+                <Upload size={14} /> {uploading ? '...' : 'Upload'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  style={{ display: 'none' }}
+                  onChange={(e) =>
+                    onUpload(e.target.files?.[0], (url) => updateColorImage(c, url))
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => removeColor(c)}
+                disabled={colors.length <= 1}
+                aria-label={`Remove ${c}`}
+                style={{
+                  border: 'none',
+                  background: 'none',
+                  color: colors.length <= 1 ? 'var(--gray-300)' : 'var(--secondary)',
+                  padding: 4,
+                }}
+              >
+                <X size={15} />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+          <input
+            value={newColor}
+            onChange={(e) => setNewColor(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addColor();
+              }
+            }}
+            placeholder="Add color (e.g. Blue, Volt, Crimson)"
+            aria-label="New color name"
+            style={{ margin: 0, flex: 1 }}
+          />
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={addColor}
+            style={{ padding: '0.45rem 0.9rem', fontSize: '0.84rem' }}
+          >
+            <Plus size={14} /> Add Color
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Admin dashboard with product create/edit/media upload, order status management, and messages.
  */
 export default function Admin() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, login, logout } = useAuth();
   const { products, refreshProducts } = useProducts();
   const { showToast } = useToast();
 
@@ -49,6 +244,11 @@ export default function Admin() {
   const [newProd, setNewProd] = useState(EMPTY_PRODUCT);
   const [editing, setEditing] = useState(null);
   const [uploading, setUploading] = useState(false);
+
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authSubmitting, setAuthSubmitting] = useState(false);
 
   const isAdmin = isAuthenticated && user?.role === 'admin';
 
@@ -71,20 +271,104 @@ export default function Admin() {
     if (isAdmin) loadAdminData();
   }, [isAdmin]);
 
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthSubmitting(true);
+    const res = await login({ email: adminEmail.trim(), password: adminPassword });
+    setAuthSubmitting(false);
+    if (!res.ok) {
+      setAuthError(res.message);
+      return;
+    }
+    if (res.user?.role !== 'admin') {
+      logout();
+      setAuthError('Access denied. This account does not have admin privileges.');
+      return;
+    }
+    setAdminPassword('');
+    showToast('Signed in to Admin Dashboard');
+  };
+
   if (!isAdmin) {
     return (
       <main className="page">
-        <div className="container" style={{ padding: '4rem 0', textAlign: 'center', maxWidth: 520 }}>
-          <h1 className="section-title">Admin Access Required</h1>
-          <p className="section-sub">
-            Sign in with an admin account to manage products, orders, and support messages.
-          </p>
-          <p style={{ fontSize: '0.88rem', color: 'var(--gray-600)', marginBottom: '1.5rem' }}>
-            Demo Admin: <strong>admin@shoekart.in</strong> / <strong>Admin@123</strong>
-          </p>
-          <Link to="/login" className="btn btn-primary">
-            Go to Login
-          </Link>
+        <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
+          <form className="form-page" onSubmit={handleAdminLogin}>
+            <h1 className="section-title" style={{ fontSize: '1.75rem' }}>
+              Admin Sign In
+            </h1>
+            <p className="section-sub" style={{ marginBottom: '1.5rem' }}>
+              Sign in with an administrator account to manage products, orders, and support messages.
+            </p>
+
+            {isAuthenticated && user?.role !== 'admin' && (
+              <p
+                style={{
+                  background: '#fef3c7',
+                  color: '#92400e',
+                  padding: '0.75rem',
+                  borderRadius: 'var(--radius)',
+                  fontSize: '0.86rem',
+                }}
+              >
+                Currently signed in as <strong>{user.email}</strong> (non-admin). Enter admin
+                credentials below to switch accounts.
+              </p>
+            )}
+
+            {authError && (
+              <p
+                role="alert"
+                style={{
+                  background: '#fee2e2',
+                  color: '#b91c1c',
+                  padding: '0.75rem',
+                  borderRadius: 'var(--radius)',
+                  fontSize: '0.875rem',
+                }}
+              >
+                {authError}
+              </p>
+            )}
+
+            <label htmlFor="admin-email">Admin Email</label>
+            <input
+              id="admin-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={adminEmail}
+              onChange={(e) => setAdminEmail(e.target.value)}
+              placeholder="admin@example.com"
+            />
+
+            <label htmlFor="admin-password">Password</label>
+            <input
+              id="admin-password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={adminPassword}
+              onChange={(e) => setAdminPassword(e.target.value)}
+              placeholder="••••••••"
+            />
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ width: '100%' }}
+              disabled={authSubmitting}
+            >
+              {authSubmitting ? 'Signing In...' : 'Login'}
+            </button>
+
+            <p style={{ textAlign: 'center', marginTop: '1rem', marginBottom: 0, fontSize: '0.86rem' }}>
+              <Link to="/" style={{ color: 'var(--gray-600)', fontWeight: 600 }}>
+                Back to Storefront
+              </Link>
+            </p>
+          </form>
         </div>
       </main>
     );
@@ -111,8 +395,7 @@ export default function Admin() {
         method: 'POST',
         body: {
           ...newProd,
-          images: [newProd.image || '/images/future-alpha-volt.jpg'],
-          model3d: newProd.model3d || null,
+          ...buildProductPayload(newProd),
         },
       });
       showToast('Product created!');
@@ -137,8 +420,7 @@ export default function Admin() {
           oldPrice: Number(editing.oldPrice),
           stock: Math.max(0, Number(editing.stock) || 0),
           description: editing.description,
-          images: [editing.image || '/images/future-alpha-volt.jpg'],
-          model3d: editing.model3d || null,
+          ...buildProductPayload(editing),
           featured: Boolean(editing.featured),
           newArrival: Boolean(editing.newArrival),
         },
@@ -381,6 +663,13 @@ export default function Admin() {
                 </div>
               </div>
 
+              <ProductVariantFields
+                value={newProd}
+                onChange={setNewProd}
+                uploading={uploading}
+                onUpload={handleFileUpload}
+              />
+
               <label htmlFor="ap-desc" style={{ marginTop: '0.75rem' }}>Description</label>
               <input
                 id="ap-desc"
@@ -450,6 +739,9 @@ export default function Admin() {
                           ...p,
                           image: p.images?.[0] || '/images/future-alpha-volt.jpg',
                           model3d: p.model3d || '',
+                          colors: p.colors?.length ? p.colors : ['Black', 'White'],
+                          sizes: p.sizes?.length ? p.sizes : [7, 8, 9, 10, 11],
+                          colorImages: p.colorImages ? { ...p.colorImages } : {},
                         })
                       }
                       aria-label={`Edit ${p.name}`}
@@ -699,6 +991,13 @@ export default function Admin() {
                 }
               />
             </label>
+
+            <ProductVariantFields
+              value={editing}
+              onChange={setEditing}
+              uploading={uploading}
+              onUpload={handleFileUpload}
+            />
 
             <label htmlFor="ed-desc">Description</label>
             <textarea

@@ -1,11 +1,15 @@
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { X, Trash2, Plus, Minus, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useProducts } from '../context/ProductsContext';
+import { getAvailableStockForProduct } from '../utils/cartHelpers';
 import { formatPrice } from '../data/products';
 
 const FREE_DELIVERY_MIN = 1999;
 
 export default function CartDrawer() {
+  const { getProductById } = useProducts();
   const {
     items,
     cartCount,
@@ -33,7 +37,7 @@ export default function CartDrawer() {
             borderBottom: '1px solid var(--gray-200)',
           }}
         >
-          <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 900 }}>
+          <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 900, letterSpacing: '-0.02em' }}>
             Your Cart ({cartCount})
           </h2>
           <button
@@ -50,7 +54,8 @@ export default function CartDrawer() {
           <div
             style={{
               background: 'var(--gray-50)',
-              padding: '0.75rem',
+              border: '1px solid var(--gray-200)',
+              padding: '0.8rem',
               borderRadius: 'var(--radius)',
               marginTop: '0.85rem',
             }}
@@ -68,12 +73,16 @@ export default function CartDrawer() {
                 overflow: 'hidden',
               }}
             >
-              <div
+              <motion.div
+                initial={false}
+                animate={{ width: `${progress}%` }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                 style={{
-                  width: `${progress}%`,
                   height: '100%',
-                  background: subtotal >= FREE_DELIVERY_MIN ? '#16a34a' : 'var(--secondary)',
-                  transition: 'width 0.3s ease',
+                  background:
+                    subtotal >= FREE_DELIVERY_MIN
+                      ? 'linear-gradient(90deg, #16a34a, #22c55e)'
+                      : 'linear-gradient(90deg, var(--secondary), #ff7847)',
                 }}
               />
             </div>
@@ -105,84 +114,101 @@ export default function CartDrawer() {
           </div>
         ) : (
           <ul style={{ listStyle: 'none', padding: 0, margin: '0.5rem 0', flex: 1, overflow: 'auto' }}>
-            {items.map((i) => (
-              <li
-                key={i.key}
-                style={{
-                  display: 'flex',
-                  gap: 12,
-                  padding: '14px 0',
-                  borderBottom: '1px solid var(--gray-200)',
-                  alignItems: 'center',
-                }}
-              >
-                <Link
-                  to={`/product/${i.productId}`}
-                  onClick={() => setDrawerOpen(false)}
-                  style={{
-                    width: 68,
-                    height: 68,
-                    borderRadius: 'var(--radius)',
-                    background: 'var(--gray-100)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: 6,
-                    flexShrink: 0,
-                  }}
-                >
-                  <img
-                    src={i.image}
-                    alt={i.name}
-                    style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-                  />
-                </Link>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <strong style={{ fontSize: 14, display: 'block' }}>{i.name}</strong>
-                  <p style={{ margin: '2px 0', fontSize: 12, color: 'var(--gray-600)' }}>
-                    UK {i.size} · {i.color}
-                  </p>
-                  <p style={{ margin: '2px 0 0', fontWeight: 800, fontSize: 14 }}>
-                    {formatPrice(i.price * i.quantity)}
-                  </p>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-                    <button
-                      type="button"
-                      className="cart-drawer__qty-btn"
-                      onClick={() => updateQuantity(i.key, i.quantity - 1)}
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus size={13} />
-                    </button>
-                    <span style={{ minWidth: 18, textAlign: 'center', fontWeight: 700, fontSize: 13 }}>
-                      {i.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      className="cart-drawer__qty-btn"
-                      onClick={() => updateQuantity(i.key, i.quantity + 1)}
-                      aria-label="Increase quantity"
-                    >
-                      <Plus size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeFromCart(i.key)}
-                      aria-label={`Remove ${i.name}`}
+            <AnimatePresence initial={false}>
+              {items.map((i) => {
+                const liveProd = getProductById(i.productId);
+                const maxQty = liveProd
+                  ? Math.max(1, getAvailableStockForProduct(items, i.productId, liveProd.stock, i.key))
+                  : Infinity;
+                const atMax = i.quantity >= maxQty;
+                return (
+                  <motion.li
+                    key={i.key}
+                    layout
+                    initial={{ opacity: 0, x: 18 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 24, height: 0, paddingTop: 0, paddingBottom: 0 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    style={{
+                      display: 'flex',
+                      gap: 12,
+                      padding: '14px 0',
+                      borderBottom: '1px solid var(--gray-200)',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Link
+                      to={`/product/${i.productId}`}
+                      onClick={() => setDrawerOpen(false)}
                       style={{
-                        marginLeft: 'auto',
-                        border: 'none',
-                        background: 'none',
-                        color: 'var(--secondary)',
-                        padding: 4,
+                        width: 68,
+                        height: 68,
+                        borderRadius: 'var(--radius)',
+                        background: 'var(--gray-100)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: 6,
+                        flexShrink: 0,
                       }}
                     >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
-              </li>
-            ))}
+                      <img
+                        src={i.image}
+                        alt={i.name}
+                        style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                      />
+                    </Link>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <strong style={{ fontSize: 14, display: 'block' }}>{i.name}</strong>
+                      <p style={{ margin: '2px 0', fontSize: 12, color: 'var(--gray-600)' }}>
+                        UK {i.size} · {i.color}
+                      </p>
+                      <p style={{ margin: '2px 0 0', fontWeight: 800, fontSize: 14 }}>
+                        {formatPrice(i.price * i.quantity)}
+                      </p>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                        <button
+                          type="button"
+                          className="cart-drawer__qty-btn"
+                          disabled={i.quantity <= 1}
+                          onClick={() => updateQuantity(i.key, i.quantity - 1)}
+                          aria-label="Decrease quantity"
+                        >
+                          <Minus size={13} />
+                        </button>
+                        <span style={{ minWidth: 18, textAlign: 'center', fontWeight: 700, fontSize: 13 }}>
+                          {i.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          className="cart-drawer__qty-btn"
+                          disabled={atMax}
+                          title={atMax ? 'Maximum available stock reached' : 'Increase quantity'}
+                          onClick={() => updateQuantity(i.key, i.quantity + 1)}
+                          aria-label="Increase quantity"
+                        >
+                          <Plus size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(i.key)}
+                          aria-label={`Remove ${i.name}`}
+                          style={{
+                            marginLeft: 'auto',
+                            border: 'none',
+                            background: 'none',
+                            color: 'var(--secondary)',
+                            padding: 4,
+                          }}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
           </ul>
         )}
 

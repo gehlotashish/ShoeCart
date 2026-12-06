@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal } from 'lucide-react';
 import FilterSidebar from '../components/FilterSidebar';
@@ -8,6 +8,7 @@ import { useProducts } from '../context/ProductsContext';
 import { filterProducts, sortProducts } from '../utils/filters';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { addToCartWithToast } from '../utils/cartHelpers';
 
 const INITIAL_FILTERS = {
   category: '',
@@ -19,32 +20,57 @@ const INITIAL_FILTERS = {
   color: '',
 };
 
+function parseFiltersFromParams(searchParams) {
+  const brandRaw = searchParams.get('brand') || '';
+  return {
+    category: searchParams.get('category') || '',
+    brand: brandRaw ? brandRaw.split(',').map((b) => b.trim()).filter(Boolean) : [],
+    minPrice: searchParams.get('minPrice') || '',
+    maxPrice: searchParams.get('maxPrice') || '',
+    minRating: searchParams.get('minRating') || '',
+    size: searchParams.get('size') || '',
+    color: searchParams.get('color') || '',
+  };
+}
+
+function buildSearchParams(filters, sortBy, isNewOnly) {
+  const next = new URLSearchParams();
+  if (isNewOnly) next.set('new', 'true');
+  if (filters.category) next.set('category', filters.category);
+  if (filters.brand?.length) next.set('brand', filters.brand.join(','));
+  if (filters.minPrice) next.set('minPrice', String(filters.minPrice));
+  if (filters.maxPrice) next.set('maxPrice', String(filters.maxPrice));
+  if (filters.minRating) next.set('minRating', String(filters.minRating));
+  if (filters.size) next.set('size', String(filters.size));
+  if (filters.color) next.set('color', filters.color);
+  const defaultSort = isNewOnly ? 'newest' : 'popular';
+  if (sortBy && sortBy !== defaultSort) next.set('sort', sortBy);
+  return next;
+}
+
 /**
- * Main catalog page with collapsible mobile filters, sorting, and quick view.
+ * Main catalog page with URL-synced filters, sorting, and quick view.
  */
 export default function Shop() {
   const { products } = useProducts();
   const [searchParams, setSearchParams] = useSearchParams();
   const isNewOnly = searchParams.get('new') === 'true';
-  const initialCategory = searchParams.get('category') || '';
+  const filters = useMemo(() => parseFiltersFromParams(searchParams), [searchParams]);
+  const sortBy = searchParams.get('sort') || (isNewOnly ? 'newest' : 'popular');
 
-  const [filters, setFilters] = useState({ ...INITIAL_FILTERS, category: initialCategory });
-  const [sortBy, setSortBy] = useState(isNewOnly ? 'newest' : 'popular');
   const [quickProduct, setQuickProduct] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const { addToCart } = useCart();
   const { showToast } = useToast();
 
-  useEffect(() => {
-    const cat = searchParams.get('category') || '';
-    if (cat) {
-      setFilters((prev) => ({ ...prev, category: cat }));
-    }
-    if (searchParams.get('new') === 'true') {
-      setSortBy('newest');
-    }
-  }, [searchParams]);
+  const updateFilters = (nextFilters) => {
+    setSearchParams(buildSearchParams(nextFilters, sortBy, isNewOnly), { replace: true });
+  };
+
+  const updateSort = (nextSort) => {
+    setSearchParams(buildSearchParams(filters, nextSort, isNewOnly), { replace: true });
+  };
 
   const list = useMemo(() => {
     const base = isNewOnly ? products.filter((p) => p.newArrival) : products;
@@ -62,15 +88,11 @@ export default function Shop() {
     (filters.color ? 1 : 0);
 
   const handleClear = () => {
-    setFilters(INITIAL_FILTERS);
-    if (isNewOnly) setSearchParams({});
+    setSearchParams({}, { replace: true });
   };
 
   const handleAdd = (p, size, color) => {
-    const chosenSize = size ?? p.sizes[0];
-    const chosenColor = color ?? p.colors[0];
-    addToCart(p, chosenSize, chosenColor, 1);
-    showToast(`${p.name} (${chosenColor}, UK ${chosenSize}) added to cart`);
+    addToCartWithToast(addToCart, showToast, p, size, color, 1);
   };
 
   return (
@@ -108,7 +130,7 @@ export default function Shop() {
                 type="button"
                 className="btn btn-outline"
                 style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}
-                onClick={() => setSearchParams({})}
+                onClick={() => setSearchParams(buildSearchParams(filters, sortBy, false), { replace: true })}
               >
                 Show All
               </button>
@@ -119,7 +141,7 @@ export default function Shop() {
             <select
               id="shop-sort"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
+              onChange={(e) => updateSort(e.target.value)}
               style={{
                 padding: '0.55rem 1rem',
                 borderRadius: 'var(--radius)',
@@ -140,7 +162,7 @@ export default function Shop() {
         <div className="shop-layout">
           <FilterSidebar
             filters={filters}
-            onChange={setFilters}
+            onChange={updateFilters}
             onClear={handleClear}
             className={filtersOpen ? 'is-open' : ''}
           />

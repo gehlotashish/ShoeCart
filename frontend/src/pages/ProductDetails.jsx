@@ -8,6 +8,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../utils/api';
+import { addToCartWithToast, getAvailableStockForProduct } from '../utils/cartHelpers';
 import Rating from '../components/Rating';
 import QuantitySelector from '../components/QuantitySelector';
 import WishlistButton from '../components/WishlistButton';
@@ -44,8 +45,8 @@ export default function ProductDetails() {
   const { products, getProductById, refreshProducts } = useProducts();
   const product = getProductById(id);
 
-  const { addToCart, setDrawerOpen } = useCart();
-  const { isAuthenticated } = useAuth();
+  const { items: cartItems, addToCart, setDrawerOpen } = useCart();
+  const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
 
   const [selectedImage, setSelectedImage] = useState(0);
@@ -113,15 +114,19 @@ export default function ProductDetails() {
     .filter((p) => p.category === product.category && p.id !== product.id)
     .slice(0, 4);
 
+  const availableStock = getAvailableStockForProduct(cartItems, product.id, product.stock);
+
   const handleAdd = () => {
-    addToCart(product, selectedSize, selectedColor, quantity);
-    showToast(`${product.name} (${selectedColor}, UK ${selectedSize}) added to cart`);
-    setDrawerOpen(true);
+    const res = addToCartWithToast(addToCart, showToast, product, selectedSize, selectedColor, quantity);
+    if (res?.ok) setDrawerOpen(true);
   };
 
   const handleBuyNow = () => {
-    addToCart(product, selectedSize, selectedColor, quantity);
-    navigate('/checkout');
+    const res = addToCartWithToast(addToCart, showToast, product, selectedSize, selectedColor, quantity);
+    const alreadyInCart = cartItems.some((i) => i.productId === product.id);
+    if (res?.ok || (alreadyInCart && product.stock > 0)) {
+      navigate('/checkout');
+    }
   };
 
   const handleReviewSubmit = async (e) => {
@@ -144,6 +149,7 @@ export default function ProductDetails() {
   };
 
   const reviewsList = product.reviewsList || [];
+  const hasReviewed = Boolean(user?.id && reviewsList.some((r) => r.userId === user.id));
 
   return (
     <main className="page">
@@ -172,16 +178,17 @@ export default function ProductDetails() {
         >
           <div>
             <div
+              className="premium-card"
               style={{
-                background: 'var(--gray-100)',
-                borderRadius: 'var(--radius-lg)',
+                background: 'radial-gradient(circle at center, #ffffff 0%, #eff2f6 85%)',
+                borderRadius: 'var(--radius-xl)',
                 overflow: 'hidden',
                 aspectRatio: '1',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 position: 'relative',
-                border: '1px solid var(--gray-200)',
+                boxShadow: 'var(--shadow)',
               }}
             >
               <AnimatePresence mode="wait">
@@ -357,9 +364,13 @@ export default function ProductDetails() {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem' }}>
-              <QuantitySelector value={quantity} onChange={setQuantity} max={Math.max(1, product.stock)} />
+              <QuantitySelector value={quantity} onChange={setQuantity} max={Math.max(1, availableStock)} />
               <span style={{ fontSize: '0.875rem', color: 'var(--gray-600)' }}>
-                {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
+                {product.stock > 0
+                  ? availableStock < product.stock
+                    ? `${product.stock} in stock (${availableStock} more available)`
+                    : `${product.stock} in stock`
+                  : 'Out of stock'}
               </span>
             </div>
 
@@ -409,15 +420,32 @@ export default function ProductDetails() {
                 reviewsList.map((rev, idx) => (
                   <div
                     key={rev._id || idx}
+                    className="premium-card"
                     style={{
-                      background: 'var(--gray-50)',
-                      border: '1px solid var(--gray-200)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.1rem',
+                      padding: '1.15rem 1.25rem',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                      <strong>{rev.userName}</strong>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: '50%',
+                            background: 'var(--black)',
+                            color: 'var(--accent)',
+                            fontSize: '0.75rem',
+                            fontWeight: 800,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {(rev.userName || 'U')[0].toUpperCase()}
+                        </span>
+                        <strong>{rev.userName}</strong>
+                      </div>
                       <Rating value={rev.rating} size={14} />
                     </div>
                     <p style={{ margin: 0, color: 'var(--gray-600)', fontSize: '0.92rem' }}>
@@ -431,6 +459,11 @@ export default function ProductDetails() {
             <div className="form-page" style={{ maxWidth: '100%', margin: 0 }}>
               <h3 style={{ marginTop: 0 }}>Write a Review</h3>
               {isAuthenticated ? (
+                hasReviewed ? (
+                  <p style={{ color: 'var(--gray-600)', fontSize: '0.92rem', margin: 0 }}>
+                    You have already submitted a review for this pair. Thank you for your feedback!
+                  </p>
+                ) : (
                 <form onSubmit={handleReviewSubmit}>
                   <label htmlFor="rev-rating">Rating</label>
                   <select
@@ -457,6 +490,7 @@ export default function ProductDetails() {
                     {submittingReview ? 'Posting...' : 'Submit Review'}
                   </button>
                 </form>
+                )
               ) : (
                 <div>
                   <p style={{ color: 'var(--gray-600)', fontSize: '0.92rem' }}>
@@ -477,10 +511,7 @@ export default function ProductDetails() {
             <ProductGrid
               products={related}
               onAddToCart={(p, size, color) => {
-                const chosenSize = size ?? p.sizes[0];
-                const chosenColor = color ?? p.colors[0];
-                addToCart(p, chosenSize, chosenColor, 1);
-                showToast(`${p.name} (${chosenColor}, UK ${chosenSize}) added to cart`);
+                addToCartWithToast(addToCart, showToast, p, size, color, 1);
               }}
             />
           </section>

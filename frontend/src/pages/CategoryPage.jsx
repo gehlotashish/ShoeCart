@@ -7,6 +7,7 @@ import ProductGrid from '../components/ProductGrid';
 import QuickViewModal from '../components/QuickViewModal';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { addToCartWithToast } from '../utils/cartHelpers';
 
 /**
  * Category listing page for `/category/:category`.
@@ -85,10 +86,7 @@ export default function CategoryPage() {
           products={items}
           onQuickView={setQuickProduct}
           onAddToCart={(p, size, color) => {
-            const chosenSize = size ?? p.sizes[0];
-            const chosenColor = color ?? p.colors[0];
-            addToCart(p, chosenSize, chosenColor, 1);
-            showToast(`${p.name} (${chosenColor}, UK ${chosenSize}) added to cart`);
+            addToCartWithToast(addToCart, showToast, p, size, color, 1);
           }}
           emptyMessage={`No shoes found in ${category}.`}
         />

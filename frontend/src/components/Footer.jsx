@@ -8,9 +8,27 @@ export default function Footer() {
           <Link to="/" className="navbar__logo" style={{ color: '#fff', marginBottom: '0.75rem' }}>
             <b>S</b>hoe<b>K</b><span>art</span>
           </Link>
-          <p style={{ color: '#9ca3af', fontSize: 14, maxWidth: 280, margin: '0.5rem 0 0' }}>
+          <p style={{ color: '#9ca3af', fontSize: 14, maxWidth: 290, margin: '0.5rem 0 1rem' }}>
             Engineered silhouettes, iconic drops, and verified authentic sneakers delivered across India.
           </p>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: 'var(--accent)',
+              padding: '0.32rem 0.75rem',
+              borderRadius: 999,
+              border: '1px solid rgba(229, 255, 0, 0.28)',
+              background: 'rgba(229, 255, 0, 0.08)',
+            }}
+          >
+            Verified Drops · Est. 2026
+          </span>
         </div>
         <div>
           <h4>Shop</h4>

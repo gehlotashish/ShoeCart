@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Download, Printer, X } from 'lucide-react';
 import { formatPrice } from '../data/products';
 
@@ -15,9 +16,8 @@ export default function InvoiceModal({ order, onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [order, onClose]);
 
-  if (!order) return null;
-
   const handleDownload = () => {
+    if (!order) return;
     const lines = [
       'SHOEKART — ORDER INVOICE',
       `Order ID: ${order.orderId}`,
@@ -57,38 +57,49 @@ export default function InvoiceModal({ order, onClose }) {
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Invoice ${order.orderId}`}
-      onClick={onClose}
-      className="invoice-backdrop"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 2700,
-        background: 'rgba(15, 16, 20, 0.6)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1rem',
-      }}
-    >
-      <div
-        className="invoice-printable"
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: '#fff',
-          borderRadius: 'var(--radius-lg)',
-          maxWidth: 660,
-          width: '100%',
-          maxHeight: '90vh',
-          overflow: 'auto',
-          padding: '2rem',
-          position: 'relative',
-          boxShadow: 'var(--shadow-hover)',
-        }}
-      >
+    <AnimatePresence>
+      {order && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Invoice ${order.orderId}`}
+          onClick={onClose}
+          className="invoice-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22 }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 2700,
+            background: 'rgba(12, 13, 18, 0.62)',
+            backdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+          }}
+        >
+          <motion.div
+            className="invoice-printable"
+            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, scale: 0.95, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            style={{
+              background: '#fff',
+              borderRadius: 'var(--radius-lg)',
+              maxWidth: 660,
+              width: '100%',
+              maxHeight: '90vh',
+              overflow: 'auto',
+              padding: '2rem',
+              position: 'relative',
+              boxShadow: 'var(--shadow-hover)',
+            }}
+          >
         <button
           type="button"
           className="navbar__icon no-print"
@@ -221,7 +232,9 @@ export default function InvoiceModal({ order, onClose }) {
             <Download size={16} /> Download Receipt
           </button>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
