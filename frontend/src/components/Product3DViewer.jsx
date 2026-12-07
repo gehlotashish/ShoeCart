@@ -189,7 +189,7 @@ const splitGeometryCache = new WeakMap();
  * Downscale oversized embedded GLB textures to at most maxDim pixels per side
  * before per-pixel canvas filtering, avoiding multi-megapixel main-thread stalls.
  */
-function createScaledCanvasFromImage(image, maxDim = 1024) {
+function createScaledCanvasFromImage(image, maxDim = 512) {
   const srcW = image.width || maxDim;
   const srcH = image.height || maxDim;
   const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
@@ -642,12 +642,14 @@ function attachAeroShaderOverlay(mat, partName, aeroUniformRef) {
 }
 
 /**
- * Create a calibrated MeshPhysicalMaterial tailored to the anatomical sneaker zone.
+ * Create a calibrated MeshStandardMaterial tailored to the anatomical sneaker zone.
+ * Standard PBR shaders compile much faster than physical clearcoat/sheen variants
+ * while retaining studio specular highlights, roughness variation, and Aero overlays.
  */
 function buildPartPhysicalMaterial(srcMat, partName, colorHex, aeroUniformRef) {
   for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) {
     if (srcMat?.[key]) {
-      srcMat[key].anisotropy = 16;
+      srcMat[key].anisotropy = 4;
     }
   }
 
@@ -655,61 +657,52 @@ function buildPartPhysicalMaterial(srcMat, partName, colorHex, aeroUniformRef) {
     color: new THREE.Color(colorHex || '#ffffff'),
     normalMap: srcMat.normalMap || null,
     aoMap: srcMat.aoMap || null,
-    ior: 1.46,
   };
 
   let mat;
   if (partName === 'Eyelets') {
-    mat = new THREE.MeshPhysicalMaterial({
+    mat = new THREE.MeshStandardMaterial({
       ...common,
       map: null,
       normalScale: new THREE.Vector2(0.45, 0.45),
       metalness: 0.94,
       roughness: 0.18,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.18,
       aoMapIntensity: 0.55,
       envMapIntensity: 1.85,
     });
   } else if (SATIN_TPU_PARTS.has(partName)) {
-    mat = new THREE.MeshPhysicalMaterial({
+    mat = new THREE.MeshStandardMaterial({
       ...common,
       map: srcMat.map || null,
       normalScale: new THREE.Vector2(0.85, 0.85),
-      metalness: 0.06,
-      roughness: 0.28,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.26,
+      metalness: 0.08,
+      roughness: 0.24,
       aoMapIntensity: 0.7,
       envMapIntensity: 1.45,
     });
   } else if (ACCENT_TRIM_PARTS.has(partName)) {
-    mat = new THREE.MeshPhysicalMaterial({
+    mat = new THREE.MeshStandardMaterial({
       ...common,
       map: srcMat.map || null,
       normalScale: new THREE.Vector2(0.75, 0.75),
       metalness: 0.22,
-      roughness: 0.3,
-      clearcoat: 0.35,
-      clearcoatRoughness: 0.24,
+      roughness: 0.28,
       aoMapIntensity: 0.65,
       envMapIntensity: 1.35,
     });
   } else if (MIDSOLE_PARTS.has(partName)) {
-    mat = new THREE.MeshPhysicalMaterial({
+    mat = new THREE.MeshStandardMaterial({
       ...common,
       map: srcMat.map || null,
       normalScale: new THREE.Vector2(0.95, 0.95),
       roughnessMap: srcMat.aoMap || null,
       metalness: 0.0,
-      roughness: 0.52,
-      clearcoat: 0.16,
-      clearcoatRoughness: 0.36,
+      roughness: 0.5,
       aoMapIntensity: 0.6,
       envMapIntensity: 1.2,
     });
   } else if (partName === 'Outsole') {
-    mat = new THREE.MeshPhysicalMaterial({
+    mat = new THREE.MeshStandardMaterial({
       ...common,
       map: srcMat.map || null,
       normalScale: new THREE.Vector2(1.15, 1.15),
@@ -719,35 +712,29 @@ function buildPartPhysicalMaterial(srcMat, partName, colorHex, aeroUniformRef) {
       envMapIntensity: 0.95,
     });
   } else if (partName === 'Laces') {
-    mat = new THREE.MeshPhysicalMaterial({
+    mat = new THREE.MeshStandardMaterial({
       ...common,
       map: srcMat.map || null,
       normalScale: new THREE.Vector2(1.05, 1.05),
       roughnessMap: srcMat.aoMap || null,
       metalness: 0.0,
-      roughness: 0.92,
-      sheen: 0.32,
-      sheenRoughness: 0.86,
-      sheenColor: new THREE.Color('#64748b'),
+      roughness: 0.9,
       aoMapIntensity: 0.82,
-      envMapIntensity: 0.72,
+      envMapIntensity: 0.75,
     });
   } else if (TEXTILE_PARTS.has(partName)) {
-    mat = new THREE.MeshPhysicalMaterial({
+    mat = new THREE.MeshStandardMaterial({
       ...common,
       map: srcMat.map || null,
       normalScale: new THREE.Vector2(1.22, 1.22),
       roughnessMap: srcMat.aoMap || null,
       metalness: 0.0,
-      roughness: 0.9,
-      sheen: 0.42,
-      sheenRoughness: 0.82,
-      sheenColor: new THREE.Color('#60a5fa'),
+      roughness: 0.88,
       aoMapIntensity: 0.75,
-      envMapIntensity: 0.85,
+      envMapIntensity: 0.88,
     });
   } else {
-    mat = new THREE.MeshPhysicalMaterial({
+    mat = new THREE.MeshStandardMaterial({
       map: srcMat.map || null,
       color: srcMat.color ? srcMat.color.clone() : new THREE.Color('#ffffff'),
       normalMap: srcMat.normalMap || null,
@@ -759,7 +746,6 @@ function buildPartPhysicalMaterial(srcMat, partName, colorHex, aeroUniformRef) {
       roughness: typeof srcMat.roughness === 'number' ? srcMat.roughness : 0.65,
       metalness: typeof srcMat.metalness === 'number' ? srcMat.metalness : 0.05,
       envMapIntensity: 1.05,
-      ior: 1.45,
     });
   }
 
@@ -1030,6 +1016,7 @@ export default function Product3DViewer({
   showBadge = true,
   badgeLabel = '360° Studio',
   showControls = true,
+  deferMount = false,
 }) {
   const resolvedUrl =
     !modelUrl || modelUrl.startsWith('/models/sneaker-') ? DEFAULT_MODEL_URL : modelUrl;
@@ -1040,7 +1027,8 @@ export default function Product3DViewer({
   const [autoRotate, setAutoRotate] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [webglOk, setWebglOk] = useState(true);
-  const [inView, setInView] = useState(true);
+  const [inView, setInView] = useState(!deferMount);
+  const [hasEnteredView, setHasEnteredView] = useState(!deferMount);
   const [pageVisible, setPageVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
   );
@@ -1061,14 +1049,21 @@ export default function Product3DViewer({
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setHasEnteredView(true);
+      setInView(true);
+      return undefined;
+    }
     const obs = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { rootMargin: '20px', threshold: 0.01 }
+      ([entry]) => {
+        setInView(entry.isIntersecting);
+        if (entry.isIntersecting) setHasEnteredView(true);
+      },
+      { rootMargin: deferMount ? '320px' : '20px', threshold: 0.01 }
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, []);
+  }, [deferMount]);
 
   const isRenderActive = inView && pageVisible;
 
@@ -1290,6 +1285,8 @@ export default function Product3DViewer({
               style={{ maxHeight: 220, objectFit: 'contain' }}
             />
           </div>
+        ) : !hasEnteredView ? (
+          <Loader label="Loading 3D Sneaker" />
         ) : (
           <Suspense fallback={<Loader label="Loading 3D Sneaker" />}>
             <Canvas

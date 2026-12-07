@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
@@ -23,6 +23,21 @@ const heroItem = {
 export default function Hero() {
   const { getProductById } = useProducts();
   const heroShoe = getProductById('16') || getStaticProductById('16');
+
+  useEffect(() => {
+    // Preload the compressed GLB alongside lazy JS chunks so 3D startup has no network waterfall
+    if (typeof document === 'undefined') return undefined;
+    const href = '/models/hero-sneaker.glb';
+    if (document.querySelector(`link[rel="preload"][href="${href}"]`)) return undefined;
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'fetch';
+    link.href = href;
+    link.crossOrigin = 'anonymous';
+    document.head.appendChild(link);
+    return undefined;
+  }, []);
+
   return (
     <div className="hero-wrap">
       <section className="container hero">
@@ -62,12 +77,7 @@ export default function Hero() {
           </motion.div>
         </motion.div>
 
-        <motion.div
-          className="hero__canvas"
-          initial={{ opacity: 0, scale: 0.95, y: 14 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <div className="hero__canvas">
           <Suspense fallback={<Loader label="Loading 3D sneaker" />}>
             <Product3DViewer
               modelUrl="/models/hero-sneaker.glb"
@@ -104,7 +114,7 @@ export default function Hero() {
               </span>
             </div>
           </div>
-        </motion.div>
+        </div>
       </section>
     </div>
   );

@@ -163,7 +163,12 @@ export default function Home() {
           </div>
           <div>
             <Suspense fallback={<Loader label="Loading 3D" />}>
-              <Product3DViewer modelUrl="/models/hero-sneaker.glb" accent="#E5FF00" height={400} />
+              <Product3DViewer
+                modelUrl="/models/hero-sneaker.glb"
+                accent="#E5FF00"
+                height={400}
+                deferMount
+              />
             </Suspense>
           </div>
         </div>
