@@ -1,13 +1,10 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import Hero from '../components/Hero';
 import ProductGrid from '../components/ProductGrid';
 import QuickViewModal from '../components/QuickViewModal';
 import { CategoryGrid } from '../components/CategoryCard';
-import Loader from '../components/Loader';
-
-const Product3DViewer = lazy(() => import('../components/Product3DViewer'));
 import { BRANDS, formatPrice, getProductById as getStaticProductById } from '../data/products';
 import { useProducts } from '../context/ProductsContext';
 import { useCart } from '../context/CartContext';
@@ -146,7 +143,7 @@ export default function Home() {
               Engineered for speed.
             </p>
             <p style={{ fontSize: 17, color: '#cbd5e1', margin: '0 0 1.75rem' }}>
-              Designed for movement. Spin the 3D studio preview to inspect every angle.
+              Designed for movement. Sculpted tactical knit with energy-return cushioning.
             </p>
             <div className="home-feature__actions" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <Link to="/product/16" className="btn btn-accent">
@@ -161,15 +158,29 @@ export default function Home() {
               </Link>
             </div>
           </div>
-          <div>
-            <Suspense fallback={<Loader label="Loading 3D" />}>
-              <Product3DViewer
-                modelUrl="/models/hero-sneaker.glb"
-                accent="#E5FF00"
-                height={400}
-                deferMount
-              />
-            </Suspense>
+          <div
+            style={{
+              position: 'relative',
+              borderRadius: 24,
+              overflow: 'hidden',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: '#0a0c10',
+              boxShadow: '0 28px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(229, 255, 0, 0.06)',
+              aspectRatio: '4 / 3',
+            }}
+          >
+            <img
+              src="/images/future-showcase.jpg"
+              alt={`${heroShoe.name} — Engineered for speed`}
+              loading="lazy"
+              decoding="async"
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
           </div>
         </div>
       </section>
