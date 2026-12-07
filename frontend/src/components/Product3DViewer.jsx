@@ -6,7 +6,6 @@ import {
   Environment,
   Lightformer,
   ContactShadows,
-  MeshReflectorMaterial,
   useGLTF,
 } from '@react-three/drei';
 import { RotateCw, Pause, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
@@ -187,6 +186,22 @@ const cleanOrmTextureCache = new WeakMap();
 const splitGeometryCache = new WeakMap();
 
 /**
+ * Downscale oversized embedded GLB textures to at most maxDim pixels per side
+ * before per-pixel canvas filtering, avoiding multi-megapixel main-thread stalls.
+ */
+function createScaledCanvasFromImage(image, maxDim = 1024) {
+  const srcW = image.width || maxDim;
+  const srcH = image.height || maxDim;
+  const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(srcW * scale));
+  canvas.height = Math.max(1, Math.round(srcH * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return { canvas, ctx };
+}
+
+/**
  * Convert an embedded sneaker diffuse texture into a clean, artifact-free neutral
  * luminance texture preserving diamond knit weave, stitching, and leather grain.
  * Results are cached per source texture across all mounted viewers.
@@ -197,11 +212,7 @@ function createCleanBaseTexture(sourceTex) {
   const image = sourceTex.image;
   if (!image) return sourceTex;
 
-  const canvas = document.createElement('canvas');
-  canvas.width = image.width;
-  canvas.height = image.height;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(image, 0, 0);
+  const { canvas, ctx } = createScaledCanvasFromImage(image);
 
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const data = imgData.data;
@@ -250,7 +261,7 @@ function createCleanBaseTexture(sourceTex) {
   nextTex.colorSpace = sourceTex.colorSpace;
   nextTex.wrapS = sourceTex.wrapS;
   nextTex.wrapT = sourceTex.wrapT;
-  nextTex.anisotropy = 16;
+  nextTex.anisotropy = 4;
   nextTex.needsUpdate = true;
   cleanBaseTextureCache.set(sourceTex, nextTex);
   return nextTex;
@@ -267,11 +278,7 @@ function createCleanOrmTexture(sourceTex) {
   const image = sourceTex.image;
   if (!image) return sourceTex;
 
-  const canvas = document.createElement('canvas');
-  canvas.width = image.width;
-  canvas.height = image.height;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(image, 0, 0);
+  const { canvas, ctx } = createScaledCanvasFromImage(image);
 
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const data = imgData.data;
@@ -292,7 +299,7 @@ function createCleanOrmTexture(sourceTex) {
   nextTex.colorSpace = THREE.NoColorSpace;
   nextTex.wrapS = sourceTex.wrapS;
   nextTex.wrapT = sourceTex.wrapT;
-  nextTex.anisotropy = 16;
+  nextTex.anisotropy = 4;
   nextTex.needsUpdate = true;
   cleanOrmTextureCache.set(sourceTex, nextTex);
   return nextTex;
@@ -850,21 +857,14 @@ function StudioTurntablePlinth() {
         />
       </mesh>
 
-      {/* Subtle reflective top platter catching shoe sole reflection */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]}>
-        <circleGeometry args={[1.36, 64]} />
-        <MeshReflectorMaterial
-          blur={[280, 90]}
-          resolution={512}
-          mixBlur={1}
-          mixStrength={14}
-          roughness={0.52}
-          depthScale={1}
-          minDepthThreshold={0.4}
-          maxDepthThreshold={1.4}
-          color="#101a21"
-          metalness={0.35}
-          mirror={0.32}
+      {/* Lightweight glossy dark-chrome top platter (avoids extra MeshReflectorMaterial pass) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} receiveShadow>
+        <circleGeometry args={[1.36, 48]} />
+        <meshStandardMaterial
+          color="#101b22"
+          metalness={0.82}
+          roughness={0.22}
+          envMapIntensity={1.35}
         />
       </mesh>
 
@@ -1064,7 +1064,7 @@ export default function Product3DViewer({
     if (!el || typeof IntersectionObserver === 'undefined') return undefined;
     const obs = new IntersectionObserver(
       ([entry]) => setInView(entry.isIntersecting),
-      { rootMargin: '120px', threshold: 0.01 }
+      { rootMargin: '20px', threshold: 0.01 }
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -1295,7 +1295,7 @@ export default function Product3DViewer({
             <Canvas
               frameloop={isRenderActive ? 'always' : 'demand'}
               shadows
-              dpr={[1, 2]}
+              dpr={[1, 1.5]}
               gl={{
                 antialias: true,
                 toneMapping: THREE.ACESFilmicToneMapping,
@@ -1315,7 +1315,7 @@ export default function Product3DViewer({
                 intensity={1.95}
                 color="#fffcf7"
                 castShadow
-                shadow-mapSize={[2048, 2048]}
+                shadow-mapSize={[512, 512]}
                 shadow-bias={-0.0003}
               />
               <directionalLight
@@ -1339,12 +1339,13 @@ export default function Product3DViewer({
                 scale={3.4}
                 blur={1.65}
                 far={1.15}
-                resolution={512}
+                frames={1}
+                resolution={256}
                 color="#000000"
               />
 
               {/* High-contrast commercial softbox & rim strip HDR reflections */}
-              <Environment resolution={512} frames={1}>
+              <Environment resolution={256} frames={1}>
                 <Lightformer
                   intensity={4.2}
                   rotation-x={Math.PI / 2}

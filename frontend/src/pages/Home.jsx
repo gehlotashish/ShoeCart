@@ -1,6 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import Hero from '../components/Hero';
 import ProductGrid from '../components/ProductGrid';
@@ -16,13 +15,6 @@ import { useToast } from '../context/ToastContext';
 import { addToCartWithToast } from '../utils/cartHelpers';
 
 const SALE_END = new Date('2026-12-31T23:59:59').getTime();
-
-const sectionReveal = {
-  initial: { opacity: 0, y: 24 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.14 },
-  transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
-};
 
 function Countdown() {
   const [left, setLeft] = useState(() => Math.max(0, SALE_END - Date.now()));
@@ -49,17 +41,7 @@ function Countdown() {
         const display = String(u.value).padStart(2, '0');
         return (
           <div key={u.label} className="countdown-box">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.strong
-                key={display}
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 6 }}
-                transition={{ duration: 0.2 }}
-              >
-                {display}
-              </motion.strong>
-            </AnimatePresence>
+            <strong>{display}</strong>
             <span>{u.label}</span>
           </div>
         );
@@ -105,7 +87,7 @@ export default function Home() {
         </div>
       </section>
 
-      <motion.section className="container" style={{ padding: '4.25rem 0' }} {...sectionReveal}>
+      <section className="container" style={{ padding: '4.25rem 0' }}>
         <div className="section-head">
           <div>
             <h2 className="section-title">
@@ -124,9 +106,9 @@ export default function Home() {
           onQuickView={setQuickProduct}
           onAddToCart={handleAdd}
         />
-      </motion.section>
+      </section>
 
-      <motion.section className="container" style={{ paddingBottom: '4.25rem' }} {...sectionReveal}>
+      <section className="container" style={{ paddingBottom: '4.25rem' }}>
         <div className="section-head">
           <div>
             <h2 className="section-title">Shop by Category</h2>
@@ -136,16 +118,11 @@ export default function Home() {
           </div>
         </div>
         <CategoryGrid />
-      </motion.section>
+      </section>
 
       <section className="home-feature-band">
         <div className="container home-feature-grid">
-          <motion.div
-            initial={{ opacity: 0, x: -24 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          >
+          <div>
             <span
               style={{
                 display: 'inline-block',
@@ -183,21 +160,16 @@ export default function Home() {
                 Buy Now — {formatPrice(heroShoe.price)}
               </Link>
             </div>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          >
+          </div>
+          <div>
             <Suspense fallback={<Loader label="Loading 3D" />}>
               <Product3DViewer modelUrl="/models/hero-sneaker.glb" accent="#E5FF00" height={400} />
             </Suspense>
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      <motion.section className="container" style={{ padding: '4.25rem 0' }} {...sectionReveal}>
+      <section className="container" style={{ padding: '4.25rem 0' }}>
         <div className="section-head">
           <div>
             <h2 className="section-title">Best Sellers</h2>
@@ -214,9 +186,9 @@ export default function Home() {
           onQuickView={setQuickProduct}
           onAddToCart={handleAdd}
         />
-      </motion.section>
+      </section>
 
-      <motion.section className="container" style={{ paddingBottom: '4.5rem' }} {...sectionReveal}>
+      <section className="container" style={{ paddingBottom: '4.5rem' }}>
         <div className="sale-banner">
           <span
             style={{
@@ -244,7 +216,7 @@ export default function Home() {
             </Link>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       <QuickViewModal product={quickProduct} onClose={() => setQuickProduct(null)} />
     </main>

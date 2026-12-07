@@ -6,16 +6,43 @@ import Product from './models/Product.js';
 import User from './models/User.js';
 import { products as initialProducts } from './data/products.js';
 
+export const SHOEKART_PRODUCT_FILTER = {
+  id: { $exists: true, $type: 'string' },
+  name: { $exists: true },
+  price: { $exists: true },
+};
+
+let seedPromise = null;
+let seededOnce = false;
+
 /**
- * Ensure initial catalog and demo admin account exist when database is empty.
+ * Ensure initial ShoeKart sneaker catalog and demo admin account exist once per warm instance.
  */
 export async function seedIfEmpty() {
-  const count = await Product.countDocuments();
-  if (count === 0) {
-    await Product.insertMany(initialProducts);
-    console.log(`Seeded ${initialProducts.length} products into MongoDB.`);
+  if (seededOnce) return;
+  if (!seedPromise) {
+    seedPromise = (async () => {
+      const count = await Product.countDocuments(SHOEKART_PRODUCT_FILTER);
+      if (count === 0) {
+        await Product.bulkWrite(
+          initialProducts.map((item) => ({
+            updateOne: {
+              filter: { id: item.id },
+              update: { $setOnInsert: item },
+              upsert: true,
+            },
+          }))
+        );
+        console.log(`Seeded ${initialProducts.length} ShoeKart products into MongoDB.`);
+      }
+      await ensureAdminUser();
+      seededOnce = true;
+    })().catch((err) => {
+      seedPromise = null;
+      throw err;
+    });
   }
-  await ensureAdminUser();
+  return seedPromise;
 }
 
 async function ensureAdminUser() {
@@ -36,7 +63,7 @@ async function ensureAdminUser() {
 
 async function runSeed() {
   await connectDB();
-  await Product.deleteMany({});
+  await Product.deleteMany(SHOEKART_PRODUCT_FILTER);
   await Product.insertMany(initialProducts);
   await ensureAdminUser();
   console.log(`Successfully seeded ${initialProducts.length} products.`);

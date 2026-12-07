@@ -73,9 +73,8 @@ export default function Hero() {
               modelUrl="/models/hero-sneaker.glb"
               accent="#E5FF00"
               height="100%"
-              showBadge
-              badgeLabel="360° Studio"
-              showControls
+              showBadge={false}
+              showControls={false}
             />
           </Suspense>
 
@@ -87,7 +86,7 @@ export default function Hero() {
               right: 0,
               padding: '2.25rem 18px 18px',
               background:
-                'linear-gradient(to top, rgba(10, 11, 15, 0.94) 0%, rgba(10, 11, 15, 0.56) 58%, transparent 100%)',
+                'linear-gradient(to top, rgba(10, 11, 15, 0.9) 0%, rgba(10, 11, 15, 0.48) 58%, transparent 100%)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -104,13 +103,6 @@ export default function Hero() {
                 {heroShoe.discount > 0 ? `${heroShoe.discount}% Off · ` : ''}Drag to rotate 360°
               </span>
             </div>
-            <Link
-              to="/product/16"
-              className="btn btn-accent"
-              style={{ padding: '0.55rem 1.15rem', fontSize: '0.85rem', pointerEvents: 'auto' }}
-            >
-              Explore Pair
-            </Link>
           </div>
         </motion.div>
       </section>

@@ -9,6 +9,7 @@ import Order from '../models/Order.js';
 import User from '../models/User.js';
 import ContactMessage from '../models/ContactMessage.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
+import { SHOEKART_PRODUCT_FILTER } from '../seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const localUploadDir = path.resolve(__dirname, '../uploads');
@@ -66,12 +67,16 @@ router.post('/upload', upload.single('file'), (req, res) => {
 
 router.get('/stats', async (_req, res, next) => {
   try {
+    const orderFilter = { orderId: { $exists: true } };
     const [products, orders, users, messages, revenueAgg] = await Promise.all([
-      Product.countDocuments(),
-      Order.countDocuments(),
+      Product.countDocuments(SHOEKART_PRODUCT_FILTER),
+      Order.countDocuments(orderFilter),
       User.countDocuments(),
       ContactMessage.countDocuments(),
-      Order.aggregate([{ $group: { _id: null, total: { $sum: '$total' } } }]),
+      Order.aggregate([
+        { $match: { ...orderFilter, status: { $ne: 'Cancelled' } } },
+        { $group: { _id: null, total: { $sum: '$total' } } },
+      ]),
     ]);
     res.json({
       stats: {
@@ -234,7 +239,7 @@ router.delete('/products/:id', async (req, res, next) => {
 
 router.get('/orders', async (_req, res, next) => {
   try {
-    const orders = await Order.find().sort({ createdAt: -1 }).lean();
+    const orders = await Order.find({ orderId: { $exists: true } }).sort({ createdAt: -1 }).lean();
     res.json({ orders });
   } catch (err) {
     next(err);

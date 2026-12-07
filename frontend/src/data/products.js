@@ -426,5 +426,5 @@ export function getProductById(id) {
 }
 
 export function formatPrice(amount) {
-  return `₹${amount.toLocaleString('en-IN')}`;
+  return `₹${Number(amount || 0).toLocaleString('en-IN')}`;
 }

@@ -4,23 +4,41 @@ import { apiRequest } from '../utils/api';
 
 const ProductsContext = createContext(null);
 
+function isValidSneakerProduct(item) {
+  return Boolean(
+    item &&
+      typeof item.id === 'string' &&
+      item.id.length > 0 &&
+      typeof item.name === 'string' &&
+      item.name.length > 0 &&
+      Number.isFinite(Number(item.price)) &&
+      Array.isArray(item.images) &&
+      item.images.length > 0
+  );
+}
+
 export function ProductsProvider({ children }) {
   const [products, setProducts] = useState(fallbackProducts);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [apiConnected, setApiConnected] = useState(false);
 
   const refreshProducts = useCallback(async () => {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? window.setTimeout(() => controller.abort(), 8000) : null;
     try {
-      setLoading(true);
-      const data = await apiRequest('/api/products');
-      if (Array.isArray(data.products) && data.products.length > 0) {
-        setProducts(data.products);
+      const data = await apiRequest('/api/products', controller ? { signal: controller.signal } : {});
+      const valid = Array.isArray(data.products) ? data.products.filter(isValidSneakerProduct) : [];
+      if (valid.length > 0) {
+        setProducts(valid);
         setApiConnected(true);
+      } else {
+        setApiConnected(false);
       }
     } catch {
-      // Keep static fallback catalog if backend server is offline
+      // Keep static fallback catalog if backend server is offline or slow
       setApiConnected(false);
     } finally {
+      if (timer) window.clearTimeout(timer);
       setLoading(false);
     }
   }, []);

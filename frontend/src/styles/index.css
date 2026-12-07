@@ -162,20 +162,6 @@ textarea:focus-visible {
     box-shadow var(--transition), color var(--transition), border-color var(--transition);
 }
 
-.btn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%);
-  transform: translateX(-110%);
-  transition: transform 0.65s var(--ease-out);
-  pointer-events: none;
-}
-
-.btn:hover:not(:disabled)::after {
-  transform: translateX(110%);
-}
-
 .btn:hover:not(:disabled) {
   transform: translateY(-1px);
 }
@@ -321,8 +307,6 @@ textarea:focus-visible {
 .page-hero__visual img {
   max-height: 210px;
   object-fit: contain;
-  filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.6));
-  animation: floatSlow 5.5s ease-in-out infinite;
 }
 
 @media (max-width: 768px) {
@@ -777,6 +761,7 @@ textarea:focus-visible {
 }
 
 .product-card:hover {
+  transform: translateY(-4px);
   box-shadow: var(--shadow-hover);
   border-color: var(--gray-300);
 }
@@ -831,8 +816,7 @@ textarea:focus-visible {
   height: 38px;
   border-radius: 50%;
   border: 1px solid rgba(12, 13, 18, 0.08);
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.95);
   box-shadow: var(--shadow-xs);
   display: flex;
   align-items: center;

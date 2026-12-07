@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
-import { seedIfEmpty } from '../seed.js';
+import { seedIfEmpty, SHOEKART_PRODUCT_FILTER } from '../seed.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
@@ -32,13 +32,14 @@ router.get('/', async (req, res, next) => {
       sort = 'popular',
     } = req.query;
 
-    const filter = {};
+    const escapeRx = (s) => String(s).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const filter = { ...SHOEKART_PRODUCT_FILTER };
     if (q && q.trim()) {
-      const rx = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const rx = new RegExp(escapeRx(q), 'i');
       filter.$or = [{ name: rx }, { brand: rx }, { category: rx }];
     }
     if (category) {
-      filter.category = new RegExp(`^${category}$`, 'i');
+      filter.category = new RegExp(`^${escapeRx(category)}$`, 'i');
     }
     if (brand) {
       const brands = String(brand).split(',').map((b) => b.trim()).filter(Boolean);
@@ -57,7 +58,7 @@ router.get('/', async (req, res, next) => {
       filter.sizes = Number(size);
     }
     if (color && color.trim()) {
-      filter.colors = new RegExp(`^${color.trim()}$`, 'i');
+      filter.colors = new RegExp(`^${escapeRx(color)}$`, 'i');
     }
     if (isNew === 'true') filter.newArrival = true;
     if (featured === 'true') filter.featured = true;
@@ -73,8 +74,8 @@ router.get('/:id', async (req, res, next) => {
   try {
     await seedIfEmpty();
     const { id } = req.params;
-    const query = mongoose.isValidObjectId(id) ? { $or: [{ id }, { _id: id }] } : { id };
-    const product = await Product.findOne(query).lean();
+    const idQuery = mongoose.isValidObjectId(id) ? { $or: [{ id }, { _id: id }] } : { id };
+    const product = await Product.findOne({ ...SHOEKART_PRODUCT_FILTER, ...idQuery }).lean();
     if (!product) {
       return res.status(404).json({ message: 'Product not found.' });
     }

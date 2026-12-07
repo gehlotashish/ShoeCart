@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { Heart } from 'lucide-react';
 import { useWishlist } from '../context/WishlistContext';
 import { useToast } from '../context/ToastContext';
@@ -8,11 +7,9 @@ export default function WishlistButton({ productId, className = '' }) {
   const { showToast } = useToast();
   const active = isWishlisted(productId);
   return (
-    <motion.button
+    <button
       type="button"
       className={className}
-      whileHover={{ scale: 1.08 }}
-      whileTap={{ scale: 0.86 }}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -26,24 +23,16 @@ export default function WishlistButton({ productId, className = '' }) {
         height: 38,
         borderRadius: '50%',
         border: '1px solid rgba(12, 13, 18, 0.08)',
-        background: 'rgba(255, 255, 255, 0.92)',
-        backdropFilter: 'blur(8px)',
+        background: 'rgba(255, 255, 255, 0.95)',
         boxShadow: 'var(--shadow-xs)',
         color: active ? 'var(--secondary)' : 'var(--black)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
+        transition: 'transform 0.15s ease, color 0.15s ease',
       }}
     >
-      <motion.span
-        key={active ? 'filled' : 'empty'}
-        initial={{ scale: 0.7 }}
-        animate={{ scale: 1 }}
-        transition={{ type: 'spring', stiffness: 480, damping: 20 }}
-        style={{ display: 'inline-flex' }}
-      >
-        <Heart size={17} fill={active ? 'currentColor' : 'none'} />
-      </motion.span>
-    </motion.button>
+      <Heart size={17} fill={active ? 'currentColor' : 'none'} />
+    </button>
   );
 }

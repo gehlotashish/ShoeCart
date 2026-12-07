@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ShoppingBag, Eye } from 'lucide-react';
 import { formatPrice } from '../data/products';
 import Rating from './Rating';
@@ -40,10 +39,8 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
   const outOfStock = Number(product.stock) <= 0;
 
   return (
-    <motion.article
+    <article
       className="product-card"
-      whileHover={{ y: -5 }}
-      transition={{ duration: 0.22 }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -76,17 +73,13 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
             </button>
           )}
         </div>
-        <motion.img
-          key={previewSrc}
+        <img
           src={imgError ? '/images/gel-nimbus-blue.jpg' : previewSrc}
           alt={`${product.name} — ${selectedColor}`}
           loading="lazy"
+          decoding="async"
           className="product-card__image"
           style={isStudioJpg && !imgError ? { objectFit: 'cover', padding: 0 } : undefined}
-          initial={{ opacity: 0.72 }}
-          animate={{ opacity: 1 }}
-          whileHover={{ scale: 1.07 }}
-          transition={{ duration: 0.25 }}
           onError={() => setImgError(true)}
         />
       </Link>
@@ -152,18 +145,17 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
           </div>
         )}
 
-        <motion.button
+        <button
           type="button"
           className="btn btn-primary product-card__add"
           disabled={outOfStock}
           onClick={() => onAddToCart?.(product, selectedSize, selectedColor)}
-          whileTap={outOfStock ? undefined : { scale: 0.98 }}
           style={outOfStock ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
         >
           <ShoppingBag size={15} />
           {outOfStock ? 'Out of Stock' : `Add UK ${selectedSize}`}
-        </motion.button>
+        </button>
       </div>
-    </motion.article>
+    </article>
   );
 }
