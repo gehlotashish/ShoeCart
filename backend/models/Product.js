@@ -33,7 +33,7 @@ const productSchema = new mongoose.Schema(
     featured: { type: Boolean, default: false },
     newArrival: { type: Boolean, default: false },
   },
-  { timestamps: true }
+  { timestamps: true, collection: 'shoekart_products' }
 );
 
 export default mongoose.model('Product', productSchema);
