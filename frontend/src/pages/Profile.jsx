@@ -8,6 +8,15 @@ import { formatPrice } from '../data/products';
 import { apiRequest } from '../utils/api';
 import InvoiceModal from '../components/InvoiceModal';
 
+function getOrderStatusClass(status = '') {
+  const s = status.toLowerCase();
+  if (s === 'cancelled') return 'status-pill--cancelled';
+  if (s === 'delivered') return 'status-pill--delivered';
+  if (s === 'shipped') return 'status-pill--shipped';
+  if (s === 'processing') return 'status-pill--processing';
+  return 'status-pill--confirmed';
+}
+
 /**
  * User profile and order history page with order cancellation and printable invoices.
  */
@@ -147,19 +156,42 @@ export default function Profile() {
             alignItems: 'center',
             flexWrap: 'wrap',
             gap: '1rem',
+            paddingBottom: '1.5rem',
             marginBottom: '2rem',
+            borderBottom: '1px solid var(--gray-200)',
           }}
         >
-          <div>
-            <h1 className="section-title" style={{ margin: 0 }}>
-              Hello, {user.name}
-            </h1>
-            <p className="section-sub" style={{ margin: 0 }}>
-              {user.email}
-            </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <div
+              aria-hidden="true"
+              style={{
+                width: 52,
+                height: 52,
+                borderRadius: 16,
+                background: 'var(--black)',
+                color: 'var(--accent)',
+                fontFamily: 'var(--font-display)',
+                fontSize: '1.35rem',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: 'var(--shadow-xs)',
+              }}
+            >
+              {(user.name || 'U')[0].toUpperCase()}
+            </div>
+            <div>
+              <h1 className="section-title" style={{ margin: 0 }}>
+                Hello, {user.name}
+              </h1>
+              <p className="section-sub" style={{ margin: 0 }}>
+                {user.email}
+              </p>
+            </div>
           </div>
-          <button type="button" className="btn btn-outline" onClick={handleLogout}>
-            <LogOut size={16} /> Logout
+          <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>
+            <LogOut size={15} /> Logout
           </button>
         </div>
 
@@ -173,7 +205,7 @@ export default function Profile() {
         >
           <div style={{ display: 'grid', gap: '1.5rem' }}>
             <form className="form-page" style={{ maxWidth: '100%', margin: 0 }} onSubmit={handleSave}>
-              <h2 style={{ marginTop: 0 }}>Account Details</h2>
+              <h2 style={{ marginTop: 0, fontFamily: 'var(--font-display)' }}>Account Details</h2>
               <label htmlFor="prof-name">Full Name</label>
               <input id="prof-name" required value={name} onChange={(e) => setName(e.target.value)} />
 
@@ -189,7 +221,7 @@ export default function Profile() {
             </form>
 
             <div className="form-page" style={{ maxWidth: '100%', margin: 0 }}>
-              <h2 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h2 style={{ marginTop: 0, fontFamily: 'var(--font-display)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <MapPin size={18} /> Saved Addresses
               </h2>
 
@@ -212,17 +244,7 @@ export default function Profile() {
                       <div style={{ fontSize: '0.88rem' }}>
                         <strong>{addr.label || 'Home'}</strong>{' '}
                         {addr.isDefault && (
-                          <span
-                            style={{
-                              background: 'var(--accent)',
-                              padding: '0.1rem 0.45rem',
-                              borderRadius: 999,
-                              fontSize: '0.72rem',
-                              fontWeight: 700,
-                            }}
-                          >
-                            Default
-                          </span>
+                          <span className="status-pill status-pill--confirmed">Default</span>
                         )}
                         <p style={{ margin: '0.25rem 0 0', color: 'var(--gray-600)' }}>
                           {addr.street}, {addr.city} {addr.pincode}
@@ -232,10 +254,10 @@ export default function Profile() {
                         {!addr.isDefault && (
                           <button
                             type="button"
-                            className="btn btn-outline"
+                            className="btn btn-outline btn-sm"
                             disabled={savingAddr}
                             onClick={() => handleSetDefaultAddress(idx)}
-                            style={{ padding: '0.25rem 0.55rem', fontSize: '0.75rem' }}
+                            style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem' }}
                           >
                             Set Default
                           </button>
@@ -304,14 +326,15 @@ export default function Profile() {
           </div>
 
           <div>
-            <h2 style={{ marginTop: 0 }}>Order History</h2>
+            <h2 style={{ marginTop: 0, fontFamily: 'var(--font-display)' }}>Order History</h2>
             {loadingOrders ? (
               <p style={{ color: 'var(--gray-600)' }}>Loading orders...</p>
             ) : orders.length === 0 ? (
               <div
                 style={{
-                  background: 'var(--gray-100)',
-                  padding: '2rem',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--gray-200)',
+                  padding: '2.5rem',
                   borderRadius: 'var(--radius-lg)',
                   textAlign: 'center',
                 }}
@@ -320,7 +343,7 @@ export default function Profile() {
                 <p style={{ margin: '0 0 1rem', color: 'var(--gray-600)' }}>
                   You haven&apos;t placed any orders yet.
                 </p>
-                <Link to="/shop" className="btn btn-primary">
+                <Link to="/shop" className="btn btn-primary btn-sm">
                   Start Shopping
                 </Link>
               </div>
@@ -332,9 +355,7 @@ export default function Profile() {
                     <div
                       key={order.orderId || order._id}
                       className="premium-card"
-                      style={{
-                        padding: '1.25rem',
-                      }}
+                      style={{ padding: '1.25rem' }}
                     >
                       <div
                         style={{
@@ -345,30 +366,12 @@ export default function Profile() {
                           marginBottom: '0.5rem',
                         }}
                       >
-                        <strong>{order.orderId}</strong>
+                        <strong style={{ fontFamily: 'var(--font-display)' }}>{order.orderId}</strong>
                         <div style={{ display: 'flex', gap: '0.4rem' }}>
-                          <span
-                            style={{
-                              background:
-                                order.status === 'Cancelled' ? '#fee2e2' : 'var(--accent)',
-                              color: order.status === 'Cancelled' ? '#b91c1c' : 'var(--black)',
-                              padding: '0.2rem 0.6rem',
-                              borderRadius: 999,
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                            }}
-                          >
+                          <span className={`status-pill ${getOrderStatusClass(order.status)}`}>
                             {order.status}
                           </span>
-                          <span
-                            style={{
-                              background: 'var(--gray-100)',
-                              padding: '0.2rem 0.6rem',
-                              borderRadius: 999,
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                            }}
-                          >
+                          <span className="status-pill status-pill--neutral">
                             {order.payment} · {order.paymentStatus || 'COD'}
                           </span>
                         </div>
@@ -376,7 +379,7 @@ export default function Profile() {
                       <p style={{ margin: '0 0 0.5rem', fontSize: '0.85rem', color: 'var(--gray-600)' }}>
                         {new Date(order.createdAt).toLocaleDateString()} · {order.address}
                       </p>
-                      <p style={{ margin: '0 0 0.9rem', fontWeight: 700 }}>
+                      <p style={{ margin: '0 0 0.9rem', fontWeight: 700, fontFamily: 'var(--font-display)' }}>
                         {order.items.length} {order.items.length === 1 ? 'item' : 'items'} — Total:{' '}
                         {formatPrice(order.total)}
                       </p>
@@ -384,8 +387,7 @@ export default function Profile() {
                       <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
                         <button
                           type="button"
-                          className="btn btn-outline"
-                          style={{ padding: '0.4rem 0.9rem', fontSize: '0.82rem' }}
+                          className="btn btn-outline btn-sm"
                           onClick={() => setInvoiceOrder(order)}
                         >
                           <FileText size={14} /> Invoice
@@ -393,8 +395,7 @@ export default function Profile() {
                         {canCancel && (
                           <button
                             type="button"
-                            className="btn btn-secondary"
-                            style={{ padding: '0.4rem 0.9rem', fontSize: '0.82rem' }}
+                            className="btn btn-secondary btn-sm"
                             disabled={cancellingId === order.orderId}
                             onClick={() => handleCancelOrder(order.orderId)}
                           >

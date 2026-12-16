@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Sparkles } from 'lucide-react';
 import { formatPrice, getProductById as getStaticProductById } from '../data/products';
 import { useProducts } from '../context/ProductsContext';
 import Loader from './Loader';
@@ -43,28 +43,28 @@ export default function Hero() {
       <section className="container hero">
         <motion.div variants={heroContainer} initial="hidden" animate="show">
           <motion.p className="hero__eyebrow" variants={heroItem}>
-            <Sparkles size={14} /> 2026 Sneaker Drop
+            <Sparkles size={14} /> 2026 Flagship Drop
           </motion.p>
           <motion.h1 className="hero__title" variants={heroItem}>
             STEP INTO THE <span>FUTURE</span>
           </motion.h1>
           <motion.p className="hero__sub" variants={heroItem}>
-            Discover race-day runners, court icons, and street-ready silhouettes built for all-day
+            Discover race-day runners, court icons, and street-ready silhouettes engineered for all-day
             comfort and standout style.
           </motion.p>
           <motion.div className="hero__btns" variants={heroItem}>
             <Link to="/shop" className="btn btn-primary">
-              Shop Now <ArrowRight size={18} />
+              Shop Collection <ArrowRight size={18} />
             </Link>
             <Link to="/offers" className="btn btn-outline">
-              View Offers
+              Explore Offers
             </Link>
           </motion.div>
 
           <motion.div className="hero__stats" variants={heroItem}>
             <div className="hero__stat">
-              <strong>16+</strong>
-              <span>Curated Drops</span>
+              <strong>16+ Drops</strong>
+              <span>Curated Silhouettes</span>
             </div>
             <div className="hero__stat">
               <strong>8 Brands</strong>
@@ -84,35 +84,22 @@ export default function Hero() {
               accent="#E5FF00"
               height="100%"
               showBadge={false}
-              showControls={false}
+              showControls={true}
             />
           </Suspense>
 
-          <div
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              padding: '2.25rem 18px 18px',
-              background:
-                'linear-gradient(to top, rgba(10, 11, 15, 0.9) 0%, rgba(10, 11, 15, 0.48) 58%, transparent 100%)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '1rem',
-              zIndex: 3,
-              pointerEvents: 'none',
-            }}
-          >
+          <div className="hero__canvas-footer">
             <div style={{ color: '#fff' }}>
-              <strong style={{ display: 'block', fontSize: '1.1rem', letterSpacing: '-0.01em' }}>
+              <strong style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: '1.12rem', letterSpacing: '-0.01em' }}>
                 {heroShoe.name} · {formatPrice(heroShoe.price)}
               </strong>
-              <span style={{ fontSize: '0.8rem', color: '#b4bac6' }}>
-                {heroShoe.discount > 0 ? `${heroShoe.discount}% Off · ` : ''}Drag to rotate 360°
+              <span style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
+                {heroShoe.discount > 0 ? `${heroShoe.discount}% Off · ` : ''}Drag to rotate 360° · Switch finishes above
               </span>
             </div>
+            <Link to={`/product/${heroShoe.id}`} className="hero__canvas-cta">
+              View Pair <ArrowUpRight size={15} />
+            </Link>
           </div>
         </div>
       </section>

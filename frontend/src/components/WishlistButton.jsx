@@ -22,14 +22,15 @@ export default function WishlistButton({ productId, className = '' }) {
         width: 38,
         height: 38,
         borderRadius: '50%',
-        border: '1px solid rgba(12, 13, 18, 0.08)',
-        background: 'rgba(255, 255, 255, 0.95)',
+        border: active ? '1px solid rgba(255, 77, 48, 0.32)' : '1px solid rgba(12, 13, 18, 0.08)',
+        background: active ? 'rgba(255, 241, 238, 0.96)' : 'rgba(255, 255, 255, 0.92)',
+        backdropFilter: 'blur(8px)',
         boxShadow: 'var(--shadow-xs)',
         color: active ? 'var(--secondary)' : 'var(--black)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        transition: 'transform 0.15s ease, color 0.15s ease',
+        transition: 'transform var(--transition), color var(--transition), background-color var(--transition)',
       }}
     >
       <Heart size={17} fill={active ? 'currentColor' : 'none'} />

@@ -4,19 +4,19 @@ import { ArrowUpRight } from 'lucide-react';
 import { useProducts } from '../context/ProductsContext';
 
 const CATEGORIES_META = [
-  { name: 'Running', bg: 'linear-gradient(135deg, #ecff2e 0%, #d4ee00 100%)', fg: '#0c0d12' },
-  { name: 'Basketball', bg: 'linear-gradient(135deg, #ff6347 0%, #e53e22 100%)', fg: '#ffffff' },
-  { name: 'Casual', bg: 'linear-gradient(135deg, #1b1d26 0%, #0c0d12 100%)', fg: '#ffffff' },
-  { name: 'Sports', bg: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', fg: '#ffffff' },
-  { name: 'Training', bg: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)', fg: '#ffffff' },
-  { name: 'Lifestyle', bg: 'linear-gradient(135deg, #f8f9fb 0%, #e6e9ef 100%)', fg: '#0c0d12' },
+  { name: 'Running', tag: 'Track & Road', tone: 'volt', glow: 'rgba(12, 13, 18, 0.14)' },
+  { name: 'Basketball', tag: 'Court Icons', tone: 'dark', glow: 'rgba(255, 77, 48, 0.35)' },
+  { name: 'Casual', tag: 'Daily Rotation', tone: 'light', glow: 'rgba(229, 255, 0, 0.32)' },
+  { name: 'Sports', tag: 'Performance', tone: 'dark', glow: 'rgba(56, 189, 248, 0.28)' },
+  { name: 'Training', tag: 'Gym & Turf', tone: 'light', glow: 'rgba(255, 77, 48, 0.2)' },
+  { name: 'Lifestyle', tag: 'Streetwear', tone: 'dark', glow: 'rgba(229, 255, 0, 0.26)' },
 ];
 
 export function CategoryGrid() {
   const { products } = useProducts();
   return (
     <div className="category-grid">
-      {CATEGORIES_META.map(({ name, bg, fg }, idx) => {
+      {CATEGORIES_META.map(({ name, tag, tone, glow }, idx) => {
         const count = products.filter(
           (p) => p.category.toLowerCase() === name.toLowerCase()
         ).length;
@@ -30,8 +30,8 @@ export function CategoryGrid() {
           >
             <Link
               to={`/category/${name}`}
-              className="category-card"
-              style={{ background: bg, color: fg }}
+              className={`category-card category-card--${tone}`}
+              style={{ '--cat-glow': glow }}
             >
               <div className="category-card__top">
                 <span className="category-card__count">
@@ -39,7 +39,10 @@ export function CategoryGrid() {
                 </span>
                 <ArrowUpRight size={18} />
               </div>
-              <span className="category-card__name">{name}</span>
+              <div className="category-card__bottom">
+                <span className="category-card__tag">{tag}</span>
+                <span className="category-card__name">{name}</span>
+              </div>
             </Link>
           </motion.div>
         );
@@ -48,18 +51,17 @@ export function CategoryGrid() {
   );
 }
 
-export default function CategoryCard({ name, color }) {
+export default function CategoryCard({ name, tone = 'dark' }) {
   return (
-    <Link
-      to={`/category/${name}`}
-      className="category-card"
-      style={{ background: color, color: color === '#111' ? '#fff' : '#111' }}
-    >
+    <Link to={`/category/${name}`} className={`category-card category-card--${tone}`}>
       <div className="category-card__top">
         <span className="category-card__count">Explore</span>
         <ArrowUpRight size={18} />
       </div>
-      <span className="category-card__name">{name}</span>
+      <div className="category-card__bottom">
+        <span className="category-card__tag">Collection</span>
+        <span className="category-card__name">{name}</span>
+      </div>
     </Link>
   );
 }

@@ -1186,7 +1186,7 @@ export default function Product3DViewer({
                           border: selected
                             ? '2px solid #ffffff'
                             : '1px solid rgba(255,255,255,0.28)',
-                          boxShadow: selected ? '0 0 0 2px rgba(56, 189, 248, 0.4)' : 'none',
+                          boxShadow: selected ? '0 0 0 2px rgba(229, 255, 0, 0.55)' : 'none',
                           cursor: 'pointer',
                           transition: 'transform 0.15s ease',
                           transform: selected ? 'scale(1.12)' : 'scale(1)',
@@ -1199,8 +1199,8 @@ export default function Product3DViewer({
                   className="viewer-3d__edition-label"
                   style={{
                     fontSize: '0.68rem',
-                    fontWeight: 600,
-                    color: '#d4d4d8',
+                    fontWeight: 700,
+                    color: '#f4f4f5',
                     letterSpacing: '0.02em',
                     paddingLeft: 2,
                     whiteSpace: 'nowrap',
@@ -1222,9 +1222,9 @@ export default function Product3DViewer({
                 title={autoRotate ? 'Pause auto-rotation' : 'Resume auto-rotation'}
                 style={{
                   ...pillBtnStyle,
-                  background: autoRotate ? 'rgba(56, 189, 248, 0.16)' : pillBtnStyle.background,
-                  borderColor: autoRotate ? 'rgba(56, 189, 248, 0.45)' : pillBtnStyle.border,
-                  color: autoRotate ? '#7dd3fc' : '#f4f4f5',
+                  background: autoRotate ? 'rgba(229, 255, 0, 0.16)' : pillBtnStyle.background,
+                  borderColor: autoRotate ? 'rgba(229, 255, 0, 0.45)' : pillBtnStyle.border,
+                  color: autoRotate ? '#e5ff00' : '#f4f4f5',
                 }}
               >
                 {autoRotate ? <Pause size={12} /> : <RotateCw size={12} />}

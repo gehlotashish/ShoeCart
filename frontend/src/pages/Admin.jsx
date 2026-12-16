@@ -480,13 +480,20 @@ export default function Admin() {
   return (
     <main className="page">
       <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-        <h1 className="section-title">Admin Dashboard</h1>
-        <p className="section-sub">Manage inventory, media uploads, orders, and customer messages</p>
+        <div style={{ marginBottom: '1.75rem' }}>
+          <span className="eyebrow-tag eyebrow-tag--dark" style={{ marginBottom: '0.55rem' }}>
+            Store Management
+          </span>
+          <h1 className="section-title">Admin Dashboard</h1>
+          <p className="section-sub" style={{ marginBottom: 0 }}>
+            Manage inventory, media uploads, orders, and customer messages
+          </p>
+        </div>
 
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
             gap: '1rem',
             marginBottom: '2rem',
           }}
@@ -494,18 +501,30 @@ export default function Admin() {
           {cards.map(({ label, value, icon: Icon }) => (
             <div
               key={label}
+              className="premium-card"
               style={{
-                background: 'var(--gray-50)',
-                border: '1px solid var(--gray-200)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '1.15rem',
+                background: 'var(--surface)',
+                padding: '1.2rem',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--gray-600)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--gray-600)' }}>
                 <span style={{ fontSize: '0.82rem', fontWeight: 700 }}>{label}</span>
-                <Icon size={18} />
+                <span
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 9,
+                    background: 'var(--black)',
+                    color: 'var(--accent)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Icon size={15} />
+                </span>
               </div>
-              <strong style={{ fontSize: '1.5rem', display: 'block', marginTop: '0.4rem' }}>
+              <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.55rem', display: 'block', marginTop: '0.5rem' }}>
                 {value}
               </strong>
             </div>
@@ -702,9 +721,14 @@ export default function Admin() {
                     <img
                       src={p.images?.[0] || '/images/future-alpha-volt.jpg'}
                       alt={p.name}
-                      width={48}
-                      height={48}
-                      style={{ objectFit: 'contain', background: 'var(--gray-100)', borderRadius: 8, padding: 4 }}
+                      width={52}
+                      height={52}
+                      style={{
+                        objectFit: /\.jpe?g(\?|$)/i.test(p.images?.[0] || '') ? 'cover' : 'contain',
+                        background: 'var(--gray-100)',
+                        border: '1px solid var(--gray-200)',
+                        borderRadius: 10,
+                      }}
                     />
                     <div>
                       <strong>{p.name}</strong>
@@ -792,14 +816,9 @@ export default function Admin() {
                   </div>
                   <select
                     aria-label={`Status for ${order.orderId}`}
+                    className="custom-select"
                     value={order.status}
                     onChange={(e) => handleOrderStatus(order.orderId, e.target.value)}
-                    style={{
-                      padding: '0.45rem 0.85rem',
-                      borderRadius: 'var(--radius)',
-                      border: '1.5px solid var(--gray-300)',
-                      fontWeight: 700,
-                    }}
                   >
                     {ORDER_STATUSES.map((s) => (
                       <option key={s} value={s}>

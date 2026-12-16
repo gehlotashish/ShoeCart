@@ -5,7 +5,7 @@ import { formatPrice } from '../data/products';
 import Rating from './Rating';
 import WishlistButton from './WishlistButton';
 
-const COLOR_MAP = {
+export const COLOR_MAP = {
   Black: '#111111',
   'Core Black': '#18181b',
   White: '#f8fafc',
@@ -37,6 +37,7 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
 
   const isStudioJpg = /\.jpe?g(\?|$)/i.test(previewSrc || '');
   const outOfStock = Number(product.stock) <= 0;
+  const extraSizes = (product.sizes?.length || 0) - 5;
 
   return (
     <article
@@ -45,18 +46,21 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
       onMouseLeave={() => setHovered(false)}
     >
       <Link to={`/product/${product.id}`} className="product-card__image-wrap">
-        {outOfStock ? (
-          <span
-            className="product-card__badge"
-            style={{ background: 'var(--gray-800)', color: '#fff' }}
-          >
-            Out of Stock
-          </span>
-        ) : (
-          product.discount > 0 && (
-            <span className="product-card__badge">-{product.discount}%</span>
-          )
-        )}
+        <div className="product-card__badges">
+          {outOfStock ? (
+            <span className="product-card__badge product-card__badge--oos">Out of Stock</span>
+          ) : (
+            <>
+              {product.discount > 0 && (
+                <span className="product-card__badge">-{product.discount}%</span>
+              )}
+              {product.newArrival && (
+                <span className="product-card__badge product-card__badge--new">New</span>
+              )}
+            </>
+          )}
+        </div>
+
         <div className="product-card__actions">
           <WishlistButton productId={product.id} />
           {onQuickView && (
@@ -73,6 +77,7 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
             </button>
           )}
         </div>
+
         <img
           src={imgError ? '/images/gel-nimbus-blue.jpg' : previewSrc}
           alt={`${product.name} — ${selectedColor}`}
@@ -101,14 +106,9 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
                       setImgError(false);
                       setSelectedColor(c);
                     }}
-                    className="product-card__swatch"
+                    className={`product-card__swatch ${active ? 'is-active' : ''}`}
                     style={{
-                      padding: 0,
                       background: COLOR_MAP[c] || '#6b7280',
-                      width: active ? 13 : 11,
-                      height: active ? 13 : 11,
-                      border: active ? '2px solid var(--black)' : '1px solid rgba(0,0,0,0.2)',
-                      boxShadow: active ? '0 0 0 1px #fff inset' : undefined,
                     }}
                   />
                 );
@@ -142,6 +142,14 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
                 {s}
               </button>
             ))}
+            {extraSizes > 0 && (
+              <Link
+                to={`/product/${product.id}`}
+                style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--gray-600)', paddingLeft: 2 }}
+              >
+                +{extraSizes}
+              </Link>
+            )}
           </div>
         )}
 
@@ -150,7 +158,6 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
           className="btn btn-primary product-card__add"
           disabled={outOfStock}
           onClick={() => onAddToCart?.(product, selectedSize, selectedColor)}
-          style={outOfStock ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
         >
           <ShoppingBag size={15} />
           {outOfStock ? 'Out of Stock' : `Add UK ${selectedSize}`}

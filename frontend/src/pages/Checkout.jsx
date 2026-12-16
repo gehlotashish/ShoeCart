@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle, CreditCard, FileText, ShieldCheck, X } from 'lucide-react';
+import { CheckCircle, CreditCard, FileText, ShieldCheck, Smartphone, Banknote, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../context/ProductsContext';
@@ -20,6 +20,12 @@ function loadRazorpayScript() {
     document.body.appendChild(script);
   });
 }
+
+const PAYMENT_OPTIONS = [
+  { id: 'COD', label: 'Cash on Delivery', sub: 'Pay at doorstep', icon: Banknote },
+  { id: 'UPI', label: 'UPI Instant', sub: 'GPay / PhonePe', icon: Smartphone },
+  { id: 'Card', label: 'Credit / Debit', sub: 'Visa / Mastercard', icon: CreditCard },
+];
 
 /**
  * Checkout page supporting COD and Razorpay (with local test-simulation fallback).
@@ -156,7 +162,20 @@ export default function Checkout() {
     return (
       <main className="page">
         <div className="container" style={{ padding: '4rem 0', textAlign: 'center', maxWidth: 580 }}>
-          <CheckCircle size={56} color="#16a34a" style={{ margin: '0 auto 1rem' }} />
+          <div
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: '50%',
+              background: 'var(--success-soft)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 1.25rem',
+            }}
+          >
+            <CheckCircle size={40} color="#16a34a" />
+          </div>
           <h1 className="section-title">Order Confirmed!</h1>
           <p className="section-sub" style={{ marginBottom: '1.5rem' }}>
             Thank you, {placedOrder.customer.name}. Your order{' '}
@@ -185,7 +204,7 @@ export default function Checkout() {
   if (!items.length) {
     return (
       <main className="page">
-        <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
+        <div className="container" style={{ padding: '5rem 0', textAlign: 'center' }}>
           <h1 className="section-title">Nothing to Checkout</h1>
           <p className="section-sub">Add items to your cart before checking out.</p>
           <Link to="/shop" className="btn btn-primary">
@@ -199,20 +218,21 @@ export default function Checkout() {
   return (
     <main className="page">
       <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-        <h1 className="section-title">Checkout</h1>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '2rem',
-            alignItems: 'start',
-          }}
-        >
+        <div style={{ marginBottom: '1.75rem' }}>
+          <span className="eyebrow-tag eyebrow-tag--dark" style={{ marginBottom: '0.6rem' }}>
+            Step 1: Shipping · Step 2: Payment
+          </span>
+          <h1 className="section-title" style={{ margin: 0 }}>
+            Secure Checkout
+          </h1>
+        </div>
+
+        <div className="commerce-layout">
           <form className="form-page" style={{ maxWidth: '100%', margin: 0 }} onSubmit={handleSubmit}>
-            <h2 style={{ marginTop: 0 }}>Shipping Details</h2>
+            <h2 style={{ marginTop: 0, fontFamily: 'var(--font-display)' }}>Shipping Details</h2>
 
             {savedAddresses.length > 0 && (
-              <div style={{ marginBottom: '1rem' }}>
+              <div style={{ marginBottom: '1.15rem' }}>
                 <span style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--gray-600)', marginBottom: '0.45rem' }}>
                   Use Saved Address
                 </span>
@@ -224,8 +244,7 @@ export default function Checkout() {
                         key={addr._id || idx}
                         type="button"
                         onClick={() => applySavedAddress(addr)}
-                        className={active ? 'btn btn-primary' : 'btn btn-outline'}
-                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
+                        className={active ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
                       >
                         {addr.label || 'Address'} · {addr.city}
                       </button>
@@ -235,11 +254,16 @@ export default function Checkout() {
               </div>
             )}
 
-            <label htmlFor="co-name">Full Name *</label>
-            <input id="co-name" required value={form.name} onChange={update('name')} />
-
-            <label htmlFor="co-email">Email *</label>
-            <input id="co-email" type="email" required value={form.email} onChange={update('email')} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0 1rem' }}>
+              <div>
+                <label htmlFor="co-name">Full Name *</label>
+                <input id="co-name" required value={form.name} onChange={update('name')} />
+              </div>
+              <div>
+                <label htmlFor="co-email">Email *</label>
+                <input id="co-email" type="email" required value={form.email} onChange={update('email')} />
+              </div>
+            </div>
 
             <label htmlFor="co-phone">Phone *</label>
             <input id="co-phone" type="tel" required value={form.phone} onChange={update('phone')} />
@@ -258,14 +282,42 @@ export default function Checkout() {
               </div>
             </div>
 
-            <label htmlFor="co-payment">Payment Method</label>
-            <select id="co-payment" value={form.payment} onChange={update('payment')}>
-              <option value="COD">Cash on Delivery</option>
-              <option value="UPI">UPI (Razorpay Test)</option>
-              <option value="Card">Credit / Debit Card (Razorpay Test)</option>
-            </select>
+            <span style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', margin: '0.5rem 0 0.65rem' }}>
+              Payment Method
+            </span>
+            <div className="payment-options" role="radiogroup" aria-label="Payment method">
+              {PAYMENT_OPTIONS.map(({ id, label, sub, icon: Icon }) => {
+                const selected = form.payment === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setForm((prev) => ({ ...prev, payment: id }))}
+                    className={`payment-option-card ${selected ? 'is-selected' : ''}`}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Icon size={18} color={selected ? 'var(--secondary)' : 'var(--gray-600)'} />
+                      {selected && (
+                        <span
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            background: 'var(--black)',
+                          }}
+                        />
+                      )}
+                    </div>
+                    <strong style={{ fontSize: '0.88rem', marginTop: '0.2rem' }}>{label}</strong>
+                    <span style={{ fontSize: '0.74rem', color: 'var(--gray-600)' }}>{sub}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-            <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }} disabled={submitting}>
+            <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.25rem' }} disabled={submitting}>
               {submitting
                 ? 'Processing...'
                 : form.payment === 'COD'
@@ -274,36 +326,56 @@ export default function Checkout() {
             </button>
           </form>
 
-          <aside
-            style={{
-              background: 'var(--gray-100)',
-              padding: '1.5rem',
-              borderRadius: 'var(--radius-lg)',
-            }}
-          >
-            <h2 style={{ marginTop: 0 }}>Order Summary</h2>
-            <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1rem' }}>
-              {items.map((item) => (
-                <li
-                  key={item.key}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    padding: '0.6rem 0',
-                    borderBottom: '1px solid var(--gray-200)',
-                    fontSize: '0.9rem',
-                  }}
-                >
-                  <span>
-                    {item.name} × {item.quantity} (UK {item.size})
-                  </span>
-                  <strong>{formatPrice(item.price * item.quantity)}</strong>
-                </li>
-              ))}
+          <aside className="summary-card">
+            <h2 style={{ marginTop: 0, fontFamily: 'var(--font-display)' }}>Order Summary</h2>
+            <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1rem', display: 'grid', gap: '0.75rem' }}>
+              {items.map((item) => {
+                const isStudioJpg = /\.jpe?g(\?|$)/i.test(item.image || '');
+                return (
+                  <li
+                    key={item.key}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.75rem',
+                      paddingBottom: '0.75rem',
+                      borderBottom: '1px solid var(--gray-200)',
+                      fontSize: '0.88rem',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 48,
+                        height: 48,
+                        borderRadius: 10,
+                        background: 'var(--white)',
+                        border: '1px solid var(--gray-200)',
+                        overflow: 'hidden',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        style={{ width: '100%', height: '100%', objectFit: isStudioJpg ? 'cover' : 'contain' }}
+                      />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <strong style={{ display: 'block', lineHeight: 1.3 }}>{item.name}</strong>
+                      <span style={{ fontSize: '0.76rem', color: 'var(--gray-600)' }}>
+                        UK {item.size} · {item.color} × {item.quantity}
+                      </span>
+                    </div>
+                    <strong style={{ fontFamily: 'var(--font-display)' }}>
+                      {formatPrice(item.price * item.quantity)}
+                    </strong>
+                  </li>
+                );
+              })}
             </ul>
-            <div style={{ display: 'grid', gap: '0.5rem' }}>
+            <div style={{ display: 'grid', gap: '0.55rem', fontSize: '0.92rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Subtotal</span>
+                <span style={{ color: 'var(--gray-600)' }}>Subtotal</span>
                 <span>{formatPrice(subtotal)}</span>
               </div>
               {promoDiscount > 0 && (
@@ -313,14 +385,19 @@ export default function Checkout() {
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Delivery</span>
+                <span style={{ color: 'var(--gray-600)' }}>Delivery</span>
                 <span>{deliveryCharge ? formatPrice(deliveryCharge) : 'Free'}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', marginTop: '0.5rem' }}>
+              <hr style={{ border: 'none', borderTop: '1px solid var(--gray-200)', margin: '0.25rem 0' }} />
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.16rem' }}>
                 <strong>Total</strong>
-                <strong>{formatPrice(total)}</strong>
+                <strong style={{ fontFamily: 'var(--font-display)' }}>{formatPrice(total)}</strong>
               </div>
             </div>
+            <p style={{ margin: '1rem 0 0', fontSize: '0.78rem', color: 'var(--gray-600)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <ShieldCheck size={15} color="#16a34a" />
+              256-bit encrypted checkout · 100% authentic guarantee
+            </p>
           </aside>
         </div>
       </div>
@@ -348,6 +425,7 @@ export default function Checkout() {
             }}
           >
             <motion.div
+              className="modal-card-scroll"
               initial={{ opacity: 0, scale: 0.94, y: 14 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -373,7 +451,9 @@ export default function Checkout() {
               </button>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '0.75rem' }}>
                 <CreditCard size={22} color="var(--secondary)" />
-                <h2 style={{ margin: 0, fontSize: '1.2rem' }}>Razorpay Test Mode</h2>
+                <h2 style={{ margin: 0, fontSize: '1.2rem', fontFamily: 'var(--font-display)' }}>
+                  Razorpay Test Mode
+                </h2>
               </div>
               <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: 'var(--gray-600)' }}>
                 Gateway Ref: <strong>{simGateway.razorpayOrderId}</strong>
@@ -392,7 +472,9 @@ export default function Checkout() {
                 }}
               >
                 <span>Payable Amount</span>
-                <strong style={{ fontSize: '1.25rem' }}>{formatPrice(simGateway.total)}</strong>
+                <strong style={{ fontSize: '1.25rem', fontFamily: 'var(--font-display)' }}>
+                  {formatPrice(simGateway.total)}
+                </strong>
               </div>
               <p style={{ margin: '0 0 1rem', fontSize: '0.78rem', color: 'var(--gray-600)', display: 'flex', alignItems: 'center', gap: 6 }}>
                 <ShieldCheck size={15} color="#16a34a" />

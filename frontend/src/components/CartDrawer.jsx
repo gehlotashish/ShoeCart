@@ -1,6 +1,7 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X, Trash2, Plus, Minus, ShoppingBag } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
 import { getAvailableStockForProduct } from '../utils/cartHelpers';
@@ -22,12 +23,26 @@ export default function CartDrawer() {
     deliveryCharge,
   } = useCart();
 
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen, setDrawerOpen]);
+
   const progress = Math.min(100, (subtotal / FREE_DELIVERY_MIN) * 100);
 
   return (
     <div className={`cart-drawer ${drawerOpen ? 'open' : ''}`}>
       <div className="cart-drawer__overlay" onClick={() => setDrawerOpen(false)} />
-      <aside className="cart-drawer__panel" role="dialog" aria-label="Cart">
+      <aside
+        className="cart-drawer__panel"
+        role="dialog"
+        aria-modal={drawerOpen || undefined}
+        aria-label="Shopping Cart"
+      >
         <div
           style={{
             display: 'flex',
@@ -37,7 +52,7 @@ export default function CartDrawer() {
             borderBottom: '1px solid var(--gray-200)',
           }}
         >
-          <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 900, letterSpacing: '-0.02em' }}>
+          <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.28rem', fontWeight: 700, letterSpacing: '-0.02em' }}>
             Your Cart ({cartCount})
           </h2>
           <button
@@ -55,12 +70,12 @@ export default function CartDrawer() {
             style={{
               background: 'var(--gray-50)',
               border: '1px solid var(--gray-200)',
-              padding: '0.8rem',
+              padding: '0.85rem',
               borderRadius: 'var(--radius)',
               marginTop: '0.85rem',
             }}
           >
-            <p style={{ margin: '0 0 0.45rem', fontSize: '0.8rem', fontWeight: 600 }}>
+            <p style={{ margin: '0 0 0.45rem', fontSize: '0.82rem', fontWeight: 600 }}>
               {subtotal >= FREE_DELIVERY_MIN
                 ? 'You unlocked FREE express delivery!'
                 : `Add ${formatPrice(FREE_DELIVERY_MIN - subtotal)} more for FREE delivery`}
@@ -98,18 +113,33 @@ export default function CartDrawer() {
               alignItems: 'center',
               justifyContent: 'center',
               textAlign: 'center',
-              gap: '0.75rem',
+              gap: '0.85rem',
               color: 'var(--gray-600)',
             }}
           >
-            <ShoppingBag size={42} color="var(--gray-400)" />
-            <p style={{ margin: 0, fontWeight: 600 }}>Your cart is empty.</p>
+            <div
+              style={{
+                width: 68,
+                height: 68,
+                borderRadius: '50%',
+                background: 'var(--gray-100)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ShoppingBag size={30} color="var(--gray-400)" />
+            </div>
+            <p style={{ margin: 0, fontWeight: 700, color: 'var(--black)' }}>Your cart is empty</p>
+            <p style={{ margin: 0, fontSize: '0.86rem', maxWidth: 240 }}>
+              Add your favorite sneakers to unlock free express delivery above ₹1,999.
+            </p>
             <Link
               to="/shop"
-              className="btn btn-primary"
+              className="btn btn-primary btn-sm"
               onClick={() => setDrawerOpen(false)}
             >
-              Browse Sneakers
+              Browse Sneakers <ArrowRight size={15} />
             </Link>
           </div>
         ) : (
@@ -121,6 +151,7 @@ export default function CartDrawer() {
                   ? Math.max(1, getAvailableStockForProduct(items, i.productId, liveProd.stock, i.key))
                   : Infinity;
                 const atMax = i.quantity >= maxQty;
+                const isStudioJpg = /\.jpe?g(\?|$)/i.test(i.image || '');
                 return (
                   <motion.li
                     key={i.key}
@@ -141,29 +172,35 @@ export default function CartDrawer() {
                       to={`/product/${i.productId}`}
                       onClick={() => setDrawerOpen(false)}
                       style={{
-                        width: 68,
-                        height: 68,
+                        width: 72,
+                        height: 72,
                         borderRadius: 'var(--radius)',
                         background: 'var(--gray-100)',
+                        border: '1px solid var(--gray-200)',
+                        overflow: 'hidden',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        padding: 6,
+                        padding: isStudioJpg ? 0 : 6,
                         flexShrink: 0,
                       }}
                     >
                       <img
                         src={i.image}
                         alt={i.name}
-                        style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: isStudioJpg ? 'cover' : 'contain',
+                        }}
                       />
                     </Link>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <strong style={{ fontSize: 14, display: 'block' }}>{i.name}</strong>
+                      <strong style={{ fontSize: 14, display: 'block', lineHeight: 1.3 }}>{i.name}</strong>
                       <p style={{ margin: '2px 0', fontSize: 12, color: 'var(--gray-600)' }}>
                         UK {i.size} · {i.color}
                       </p>
-                      <p style={{ margin: '2px 0 0', fontWeight: 800, fontSize: 14 }}>
+                      <p style={{ margin: '2px 0 0', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5 }}>
                         {formatPrice(i.price * i.quantity)}
                       </p>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
@@ -224,7 +261,7 @@ export default function CartDrawer() {
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16 }}>
               <strong>Total</strong>
-              <strong>{formatPrice(total)}</strong>
+              <strong style={{ fontFamily: 'var(--font-display)' }}>{formatPrice(total)}</strong>
             </div>
           </div>
           <div style={{ display: 'grid', gap: 8 }}>
@@ -234,12 +271,12 @@ export default function CartDrawer() {
               style={{ width: '100%' }}
               onClick={() => setDrawerOpen(false)}
             >
-              Checkout
+              Checkout <ArrowRight size={16} />
             </Link>
             <Link
               to="/cart"
-              className="btn btn-outline"
-              style={{ width: '100%', padding: '0.55rem 1rem', fontSize: '0.85rem' }}
+              className="btn btn-outline btn-sm"
+              style={{ width: '100%' }}
               onClick={() => setDrawerOpen(false)}
             >
               View Full Cart

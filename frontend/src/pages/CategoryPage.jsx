@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Layers } from 'lucide-react';
 import { CATEGORIES } from '../data/products';
 import { useProducts } from '../context/ProductsContext';
 import { filterProducts, sortProducts } from '../utils/filters';
@@ -29,42 +31,40 @@ export default function CategoryPage() {
   return (
     <main className="page">
       <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-end',
-            flexWrap: 'wrap',
-            gap: '1rem',
-            marginBottom: '1.5rem',
-          }}
+        <motion.section
+          className="page-hero page-hero--compact"
+          style={{ marginBottom: '1.75rem' }}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div>
-            <h1 className="section-title">{category} Shoes</h1>
-            <p className="section-sub" style={{ marginBottom: 0 }}>
-              {items.length} {items.length === 1 ? 'style' : 'styles'} available
-            </p>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1.25rem' }}>
+            <div>
+              <span className="page-hero__eyebrow">
+                <Layers size={13} /> Category Collection
+              </span>
+              <h1 className="section-title" style={{ color: '#fff' }}>
+                {category} Shoes
+              </h1>
+              <p className="page-hero__desc">
+                Explore {items.length} curated {category.toLowerCase()}{' '}
+                {items.length === 1 ? 'silhouette' : 'silhouettes'} ready for delivery.
+              </p>
+            </div>
+            <select
+              aria-label="Sort category products"
+              className="custom-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="popular">Sort: Popular</option>
+              <option value="newest">Sort: Newest</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="rating">Top Rated</option>
+            </select>
           </div>
-
-          <select
-            aria-label="Sort category products"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            style={{
-              padding: '0.6rem 1rem',
-              borderRadius: 'var(--radius)',
-              border: '2px solid var(--gray-200)',
-              font: 'inherit',
-              fontWeight: 600,
-            }}
-          >
-            <option value="popular">Popular</option>
-            <option value="newest">Newest</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-            <option value="rating">Top Rated</option>
-          </select>
-        </div>
+        </motion.section>
 
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '2rem' }}>
           {CATEGORIES.map((cat) => {
@@ -73,8 +73,7 @@ export default function CategoryPage() {
               <Link
                 key={cat}
                 to={`/category/${cat}`}
-                className={active ? 'btn btn-primary' : 'btn btn-outline'}
-                style={{ padding: '0.45rem 1rem', fontSize: '0.85rem' }}
+                className={active ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
               >
                 {cat}
               </Link>

@@ -66,11 +66,9 @@ export default function Offers() {
             </p>
           </div>
           <div className="page-hero__visual">
-            <img
-              src="/images/shoe-3d-volt.jpg"
-              alt="Featured Offer Sneaker"
-              style={{ borderRadius: 'var(--radius-lg)', maxHeight: 220 }}
-            />
+            <div className="page-hero__visual-frame">
+              <img src="/images/shoe-3d-volt.jpg" alt="Featured Offer Sneaker" />
+            </div>
           </div>
         </motion.section>
 
@@ -96,9 +94,9 @@ export default function Offers() {
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto', paddingTop: '0.35rem' }}>
                   <button
                     type="button"
-                    className={active ? 'btn btn-accent' : 'btn btn-primary'}
+                    className={active ? 'btn btn-accent btn-sm' : 'btn btn-primary btn-sm'}
                     onClick={() => handleApply(deal.code)}
-                    style={{ flex: 1, padding: '0.5rem 0.9rem', fontSize: '0.84rem' }}
+                    style={{ flex: 1 }}
                   >
                     {active ? (
                       <>
@@ -110,10 +108,9 @@ export default function Offers() {
                   </button>
                   <button
                     type="button"
-                    className="btn btn-outline"
+                    className="btn btn-outline btn-sm"
                     onClick={() => copyCode(deal.code)}
                     aria-label={`Copy ${deal.code}`}
-                    style={{ padding: '0.5rem 0.85rem', fontSize: '0.84rem' }}
                   >
                     <Copy size={14} />
                   </button>

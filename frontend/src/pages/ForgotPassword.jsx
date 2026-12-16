@@ -69,9 +69,12 @@ export default function ForgotPassword() {
 
   return (
     <main className="page">
-      <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
+      <div className="container" style={{ paddingTop: '2.5rem', paddingBottom: '4rem' }}>
         {step === 'request' ? (
           <form className="form-page" onSubmit={handleRequest}>
+            <span className="eyebrow-tag eyebrow-tag--dark" style={{ marginBottom: '0.75rem' }}>
+              Account Recovery
+            </span>
             <h1 className="section-title" style={{ fontSize: '1.75rem' }}>
               Forgot Password
             </h1>
@@ -83,7 +86,7 @@ export default function ForgotPassword() {
               <p
                 role="alert"
                 style={{
-                  background: '#fee2e2',
+                  background: 'var(--danger-soft)',
                   color: '#b91c1c',
                   padding: '0.75rem',
                   borderRadius: 'var(--radius)',
@@ -117,6 +120,9 @@ export default function ForgotPassword() {
           </form>
         ) : (
           <form className="form-page" onSubmit={handleReset}>
+            <span className="eyebrow-tag eyebrow-tag--dark" style={{ marginBottom: '0.75rem' }}>
+              Step 2 of 2
+            </span>
             <h1 className="section-title" style={{ fontSize: '1.75rem' }}>
               Reset Password
             </h1>
@@ -137,7 +143,7 @@ export default function ForgotPassword() {
               <p
                 role="alert"
                 style={{
-                  background: '#fee2e2',
+                  background: 'var(--danger-soft)',
                   color: '#b91c1c',
                   padding: '0.75rem',
                   borderRadius: 'var(--radius)',

@@ -11,7 +11,7 @@ const HIGHLIGHTS = [
   {
     icon: Box,
     title: 'Interactive 3D Preview',
-    desc: 'Inspect silhouettes in real time before picking your size and colorway.',
+    desc: 'Inspect flagship silhouettes in real time on our homepage showcase.',
   },
   {
     icon: Truck,
@@ -53,18 +53,16 @@ export default function About() {
             </Link>
           </div>
           <div className="page-hero__visual">
-            <img
-              src="/images/shoe-3d-crimson.jpg"
-              alt="ShoeKart Collection"
-              style={{ borderRadius: 'var(--radius-lg)', maxHeight: 220 }}
-            />
+            <div className="page-hero__visual-frame">
+              <img src="/images/shoe-3d-crimson.jpg" alt="ShoeKart Collection" />
+            </div>
           </div>
         </motion.section>
 
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
             gap: '1.5rem',
           }}
         >
@@ -94,7 +92,9 @@ export default function About() {
               >
                 <Icon size={22} />
               </div>
-              <h2 style={{ fontSize: '1.1rem', margin: '0 0 0.5rem' }}>{title}</h2>
+              <h2 style={{ fontSize: '1.1rem', fontFamily: 'var(--font-display)', margin: '0 0 0.5rem' }}>
+                {title}
+              </h2>
               <p style={{ margin: 0, color: 'var(--gray-600)', fontSize: '0.9rem' }}>{desc}</p>
             </motion.div>
           ))}

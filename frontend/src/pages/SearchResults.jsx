@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import SearchBar from '../components/SearchBar';
 import ProductGrid from '../components/ProductGrid';
 import QuickViewModal from '../components/QuickViewModal';
@@ -8,6 +8,8 @@ import { searchProducts, sortProducts } from '../utils/filters';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { addToCartWithToast } from '../utils/cartHelpers';
+
+const SUGGESTIONS = ['Nike', 'Jordan', 'Running', 'Basketball', 'Adidas'];
 
 /**
  * Search results page matching query string `?q=` against product name, brand, and category.
@@ -34,13 +36,18 @@ export default function SearchResults() {
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'center',
+            alignItems: 'flex-end',
             flexWrap: 'wrap',
-            gap: '1rem',
-            marginBottom: '2rem',
+            gap: '1.25rem',
+            paddingBottom: '1.25rem',
+            marginBottom: '1.75rem',
+            borderBottom: '1px solid var(--gray-200)',
           }}
         >
           <div>
+            <span className="eyebrow-tag eyebrow-tag--dark" style={{ marginBottom: '0.6rem' }}>
+              Catalog Search
+            </span>
             <h1 className="section-title">
               {query ? `Results for "${query}"` : 'Search Sneakers'}
             </h1>
@@ -50,26 +57,37 @@ export default function SearchResults() {
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <SearchBar />
+            <SearchBar key={query} initialValue={query} />
             <select
               aria-label="Sort search results"
+              className="custom-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              style={{
-                padding: '0.6rem 1rem',
-                borderRadius: 'var(--radius)',
-                border: '2px solid var(--gray-200)',
-                font: 'inherit',
-                fontWeight: 600,
-              }}
             >
-              <option value="popular">Popular</option>
+              <option value="popular">Sort: Popular</option>
               <option value="price-asc">Price: Low to High</option>
               <option value="price-desc">Price: High to Low</option>
               <option value="rating">Top Rated</option>
             </select>
           </div>
         </div>
+
+        {results.length === 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
+            <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--gray-600)' }}>
+              Try searching:
+            </span>
+            {SUGGESTIONS.map((s) => (
+              <Link
+                key={s}
+                to={`/search?q=${encodeURIComponent(s)}`}
+                className="filter-chip"
+              >
+                {s}
+              </Link>
+            ))}
+          </div>
+        )}
 
         <ProductGrid
           products={results}

@@ -6,6 +6,7 @@ import { formatPrice } from '../data/products';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { addToCartWithToast } from '../utils/cartHelpers';
+import { COLOR_MAP } from './ProductCard';
 import Rating from './Rating';
 
 /**
@@ -63,6 +64,7 @@ export default function QuickViewModal({ product, onClose }) {
           }}
         >
           <motion.div
+            className="modal-card-scroll"
             onClick={(e) => e.stopPropagation()}
             initial={{ opacity: 0, scale: 0.94, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -70,14 +72,14 @@ export default function QuickViewModal({ product, onClose }) {
             transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             style={{
               background: '#fff',
-              borderRadius: 'var(--radius-lg)',
-              maxWidth: 740,
+              borderRadius: 'var(--radius-xl)',
+              maxWidth: 780,
               width: '100%',
               padding: '1.85rem',
               position: 'relative',
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: '1.65rem',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+              gap: '1.75rem',
               boxShadow: 'var(--shadow-hover)',
               border: '1px solid rgba(255, 255, 255, 0.25)',
             }}
@@ -94,16 +96,26 @@ export default function QuickViewModal({ product, onClose }) {
 
             <div
               style={{
+                position: 'relative',
                 background: 'radial-gradient(circle at center, #ffffff 0%, #eff2f6 85%)',
-                borderRadius: 'var(--radius)',
+                borderRadius: 'var(--radius-lg)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 overflow: 'hidden',
+                aspectRatio: '1',
                 padding: isStudioJpg ? 0 : '1.5rem',
                 border: '1px solid var(--gray-200)',
               }}
             >
+              {product.discount > 0 && !outOfStock && (
+                <span
+                  className="product-card__badge"
+                  style={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}
+                >
+                  -{product.discount}%
+                </span>
+              )}
               <AnimatePresence mode="wait">
                 <motion.img
                   key={activeImage}
@@ -116,31 +128,41 @@ export default function QuickViewModal({ product, onClose }) {
                   style={{
                     width: '100%',
                     height: '100%',
-                    maxHeight: 290,
                     objectFit: isStudioJpg ? 'cover' : 'contain',
                   }}
                 />
               </AnimatePresence>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <span className="product-card__brand">{product.brand}</span>
-              <h2 style={{ margin: 0, letterSpacing: '-0.02em' }}>{product.name}</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.78rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', paddingRight: '2.25rem' }}>
+                <span className="product-card__brand">{product.brand} · {product.category}</span>
+                {product.stock > 0 && product.stock <= 5 && (
+                  <span className="status-pill status-pill--processing">Only {product.stock} left</span>
+                )}
+              </div>
+
+              <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', letterSpacing: '-0.025em' }}>
+                {product.name}
+              </h2>
+
               <Rating value={product.rating} reviews={product.reviews} showValue />
+
               <div className="product-card__prices">
-                <span className="product-card__price" style={{ fontSize: '1.3rem' }}>
+                <span className="product-card__price" style={{ fontSize: '1.38rem' }}>
                   {formatPrice(product.price)}
                 </span>
                 {product.oldPrice > product.price && (
                   <span className="product-card__old">{formatPrice(product.oldPrice)}</span>
                 )}
               </div>
+
               <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--gray-600)' }}>
                 {product.description}
               </p>
 
               <div>
-                <p style={{ margin: '0 0 0.4rem', fontWeight: 600, fontSize: '0.85rem' }}>Size</p>
+                <p style={{ margin: '0 0 0.4rem', fontWeight: 700, fontSize: '0.84rem' }}>Size (UK)</p>
                 <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                   {product.sizes.map((s) => (
                     <button
@@ -148,12 +170,14 @@ export default function QuickViewModal({ product, onClose }) {
                       type="button"
                       onClick={() => setSize(s)}
                       style={{
-                        padding: '0.35rem 0.72rem',
-                        borderRadius: 8,
-                        border: size === s ? '2px solid var(--black)' : '1px solid var(--gray-200)',
+                        minWidth: 40,
+                        padding: '0.38rem 0.72rem',
+                        borderRadius: 9,
+                        border: size === s ? '2px solid var(--black)' : '1.5px solid var(--gray-200)',
                         background: size === s ? 'var(--black)' : '#fff',
                         color: size === s ? '#fff' : 'var(--black)',
                         fontWeight: 700,
+                        fontSize: '0.84rem',
                         transition: 'all var(--transition)',
                       }}
                     >
@@ -164,33 +188,50 @@ export default function QuickViewModal({ product, onClose }) {
               </div>
 
               <div>
-                <p style={{ margin: '0 0 0.4rem', fontWeight: 600, fontSize: '0.85rem' }}>
-                  Color: <span style={{ fontWeight: 700 }}>{color}</span>
+                <p style={{ margin: '0 0 0.4rem', fontWeight: 700, fontSize: '0.84rem' }}>
+                  Colorway: <span style={{ fontWeight: 700 }}>{color}</span>
                 </p>
-                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                  {product.colors.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      aria-pressed={color === c}
-                      onClick={() => setColor(c)}
-                      style={{
-                        padding: '0.35rem 0.72rem',
-                        borderRadius: 8,
-                        border: color === c ? '2px solid var(--black)' : '1px solid var(--gray-200)',
-                        background: color === c ? 'var(--accent)' : '#fff',
-                        fontWeight: 700,
-                        fontSize: '0.85rem',
-                        transition: 'all var(--transition)',
-                      }}
-                    >
-                      {c}
-                    </button>
-                  ))}
+                <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  {product.colors.map((c) => {
+                    const active = color === c;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setColor(c)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          padding: '0.38rem 0.78rem',
+                          borderRadius: 999,
+                          border: active ? '2px solid var(--black)' : '1.5px solid var(--gray-200)',
+                          background: active ? 'var(--black)' : '#fff',
+                          color: active ? '#fff' : 'var(--black)',
+                          fontWeight: 700,
+                          fontSize: '0.83rem',
+                          transition: 'all var(--transition)',
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 11,
+                            height: 11,
+                            borderRadius: '50%',
+                            background: COLOR_MAP[c] || '#6b7280',
+                            border: active ? '1.5px solid #fff' : '1px solid rgba(0,0,0,0.22)',
+                          }}
+                        />
+                        {c}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.75rem', marginTop: 'auto', paddingTop: '0.5rem' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', marginTop: 'auto', paddingTop: '0.65rem' }}>
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -201,7 +242,7 @@ export default function QuickViewModal({ product, onClose }) {
                   <ShoppingBag size={16} /> {outOfStock ? 'Out of Stock' : 'Add to Cart'}
                 </button>
                 <Link to={`/product/${product.id}`} className="btn btn-outline" onClick={onClose}>
-                  Details
+                  Full Details
                 </Link>
               </div>
             </div>

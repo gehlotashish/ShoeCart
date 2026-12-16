@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ShoppingBag, ArrowLeft } from 'lucide-react';
+import { ShoppingBag, ChevronRight, ShieldCheck, Truck, RotateCcw, Star } from 'lucide-react';
 import { formatPrice } from '../data/products';
 import { useProducts } from '../context/ProductsContext';
 import { useCart } from '../context/CartContext';
@@ -9,27 +9,12 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../utils/api';
 import { addToCartWithToast, getAvailableStockForProduct } from '../utils/cartHelpers';
+import { COLOR_MAP } from '../components/ProductCard';
 import Rating from '../components/Rating';
 import QuantitySelector from '../components/QuantitySelector';
 import WishlistButton from '../components/WishlistButton';
 import ProductGrid from '../components/ProductGrid';
-
-const COLOR_SWATCH = {
-  Blue: '#1d4ed8',
-  Black: '#111111',
-  'Core Black': '#18181b',
-  White: '#f8fafc',
-  Red: '#ef4444',
-  Navy: '#1e3a8a',
-  Grey: '#9ca3af',
-  Green: '#16a34a',
-  Lime: '#84cc16',
-  Neon: '#e5ff00',
-  Volt: '#d9f99d',
-  Pink: '#ec4899',
-  Orange: '#f97316',
-  Gold: '#eab308',
-};
+import QuickViewModal from '../components/QuickViewModal';
 
 function getInitialColor(product) {
   if (!product?.colors?.length) return 'Blue';
@@ -53,6 +38,7 @@ export default function ProductDetails() {
   const [selectedSize, setSelectedSize] = useState(product?.sizes?.[0] ?? 7);
   const [selectedColor, setSelectedColor] = useState(() => getInitialColor(product));
   const [quantity, setQuantity] = useState(1);
+  const [quickProduct, setQuickProduct] = useState(null);
 
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
@@ -153,44 +139,35 @@ export default function ProductDetails() {
 
   return (
     <main className="page">
-      <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-        <Link
-          to="/shop"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            fontWeight: 600,
-            marginBottom: '1.5rem',
-            color: 'var(--gray-600)',
-          }}
-        >
-          <ArrowLeft size={18} /> Back to Shop
-        </Link>
+      <div className="container" style={{ paddingTop: '1.75rem', paddingBottom: '4rem' }}>
+        <nav className="breadcrumbs" aria-label="Breadcrumb">
+          <Link to="/">Home</Link>
+          <ChevronRight size={14} />
+          <Link to="/shop">Shop</Link>
+          <ChevronRight size={14} />
+          <Link to={`/category/${product.category}`}>{product.category}</Link>
+          <ChevronRight size={14} />
+          <span className="breadcrumbs__current">{product.name}</span>
+        </nav>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '2.5rem',
-            alignItems: 'start',
-          }}
-        >
-          <div>
-            <div
-              className="premium-card"
-              style={{
-                background: 'radial-gradient(circle at center, #ffffff 0%, #eff2f6 85%)',
-                borderRadius: 'var(--radius-xl)',
-                overflow: 'hidden',
-                aspectRatio: '1',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                position: 'relative',
-                boxShadow: 'var(--shadow)',
-              }}
-            >
+        <div className="pdp-layout">
+          <div className="pdp-gallery">
+            <div className="pdp-stage">
+              <div className="product-card__badges">
+                {product.stock <= 0 ? (
+                  <span className="product-card__badge product-card__badge--oos">Out of Stock</span>
+                ) : (
+                  <>
+                    {product.discount > 0 && (
+                      <span className="product-card__badge">-{product.discount}% OFF</span>
+                    )}
+                    {product.newArrival && (
+                      <span className="product-card__badge product-card__badge--new">New Drop</span>
+                    )}
+                  </>
+                )}
+              </div>
+
               <AnimatePresence mode="wait">
                 <motion.img
                   key={activeImageSrc}
@@ -220,16 +197,17 @@ export default function ProductDetails() {
                       key={src + idx}
                       type="button"
                       onClick={() => handleSelectThumbnail(idx)}
+                      aria-label={`View image ${idx + 1}`}
                       style={{
-                        width: 76,
-                        height: 76,
+                        width: 78,
+                        height: 78,
                         borderRadius: 'var(--radius)',
-                        border: isActive
-                          ? '2px solid var(--black)'
-                          : '2px solid var(--gray-200)',
+                        border: isActive ? '2px solid var(--black)' : '1.5px solid var(--gray-200)',
+                        boxShadow: isActive ? '0 0 0 2px rgba(12, 13, 18, 0.08)' : undefined,
                         background: 'var(--gray-100)',
                         overflow: 'hidden',
                         padding: thumbJpg ? 0 : 6,
+                        transition: 'border-color var(--transition), transform var(--transition)',
                       }}
                     >
                       <img
@@ -248,9 +226,9 @@ export default function ProductDetails() {
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="product-card__brand" style={{ fontSize: '0.85rem' }}>
+              <span className="product-card__brand" style={{ fontSize: '0.84rem' }}>
                 {product.brand} · {product.category}
               </span>
               <WishlistButton productId={product.id} />
@@ -263,7 +241,7 @@ export default function ProductDetails() {
             <Rating value={product.rating} reviews={product.reviews} showValue />
 
             <div className="product-card__prices" style={{ alignItems: 'center' }}>
-              <span style={{ fontSize: '1.75rem', fontWeight: 900 }}>
+              <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.9rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                 {formatPrice(product.price)}
               </span>
               {product.oldPrice > product.price && (
@@ -271,56 +249,20 @@ export default function ProductDetails() {
                   <span className="product-card__old" style={{ fontSize: '1.1rem' }}>
                     {formatPrice(product.oldPrice)}
                   </span>
-                  <span
-                    style={{
-                      background: 'var(--secondary)',
-                      color: '#fff',
-                      padding: '0.2rem 0.6rem',
-                      borderRadius: 6,
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    -{product.discount}% OFF
+                  <span className="status-pill status-pill--cancelled">
+                    Save {formatPrice(product.oldPrice - product.price)}
                   </span>
                 </>
               )}
             </div>
 
-            <p style={{ color: 'var(--gray-600)', margin: 0 }}>{product.description}</p>
+            <p style={{ color: 'var(--gray-600)', margin: 0, lineHeight: 1.65 }}>{product.description}</p>
 
             <div>
-              <p style={{ fontWeight: 700, marginBottom: '0.5rem' }}>Select Size (UK)</p>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                {product.sizes.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSelectedSize(s)}
-                    style={{
-                      minWidth: 48,
-                      height: 44,
-                      borderRadius: 'var(--radius)',
-                      border:
-                        selectedSize === s
-                          ? '2px solid var(--black)'
-                          : '2px solid var(--gray-200)',
-                      background: selectedSize === s ? 'var(--black)' : '#fff',
-                      color: selectedSize === s ? '#fff' : 'var(--black)',
-                      fontWeight: 700,
-                    }}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p style={{ fontWeight: 700, marginBottom: '0.5rem' }}>
-                Color: <span>{selectedColor}</span>
+              <p style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '0.55rem' }}>
+                Colorway: <span style={{ color: 'var(--gray-600)' }}>{selectedColor}</span>
               </p>
-              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
                 {product.colors.map((c) => {
                   const active = selectedColor === c;
                   return (
@@ -335,12 +277,11 @@ export default function ProductDetails() {
                         gap: '0.45rem',
                         padding: '0.5rem 1rem',
                         borderRadius: 999,
-                        border: active
-                          ? '2px solid var(--black)'
-                          : '2px solid var(--gray-200)',
+                        border: active ? '2px solid var(--black)' : '1.5px solid var(--gray-200)',
                         background: active ? 'var(--black)' : '#fff',
                         color: active ? '#fff' : 'var(--black)',
                         fontWeight: 700,
+                        fontSize: '0.88rem',
                         transition: 'all var(--transition)',
                       }}
                     >
@@ -350,10 +291,8 @@ export default function ProductDetails() {
                           width: 12,
                           height: 12,
                           borderRadius: '50%',
-                          background: COLOR_SWATCH[c] || '#6b7280',
-                          border: active
-                            ? '1.5px solid #fff'
-                            : '1px solid rgba(0,0,0,0.2)',
+                          background: COLOR_MAP[c] || '#6b7280',
+                          border: active ? '1.5px solid #fff' : '1px solid rgba(0,0,0,0.2)',
                         }}
                       />
                       {c}
@@ -363,22 +302,58 @@ export default function ProductDetails() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem' }}>
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem' }}>
+                <p style={{ fontWeight: 700, fontSize: '0.9rem', margin: 0 }}>Select Size (UK)</p>
+                <span style={{ fontSize: '0.78rem', color: 'var(--gray-600)' }}>True to size fit</span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                {product.sizes.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setSelectedSize(s)}
+                    style={{
+                      minWidth: 50,
+                      height: 44,
+                      borderRadius: 'var(--radius)',
+                      border: selectedSize === s ? '2px solid var(--black)' : '1.5px solid var(--gray-200)',
+                      background: selectedSize === s ? 'var(--black)' : '#fff',
+                      color: selectedSize === s ? '#fff' : 'var(--black)',
+                      fontWeight: 700,
+                      transition: 'all var(--transition)',
+                    }}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.25rem' }}>
               <QuantitySelector value={quantity} onChange={setQuantity} max={Math.max(1, availableStock)} />
-              <span style={{ fontSize: '0.875rem', color: 'var(--gray-600)' }}>
+              <span
+                className={`status-pill ${
+                  product.stock === 0
+                    ? 'status-pill--cancelled'
+                    : product.stock <= 5
+                      ? 'status-pill--processing'
+                      : 'status-pill--delivered'
+                }`}
+              >
                 {product.stock > 0
                   ? availableStock < product.stock
-                    ? `${product.stock} in stock (${availableStock} more available)`
+                    ? `${product.stock} in stock (${availableStock} left to add)`
                     : `${product.stock} in stock`
                   : 'Out of stock'}
               </span>
             </div>
 
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.75rem' }}>
+            <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
               <button
                 type="button"
                 className="btn btn-primary"
-                style={{ flex: 1, minWidth: 180 }}
+                style={{ flex: 1.2, minWidth: 185 }}
                 onClick={handleAdd}
                 disabled={product.stock === 0}
               >
@@ -387,17 +362,35 @@ export default function ProductDetails() {
               <button
                 type="button"
                 className="btn btn-secondary"
-                style={{ flex: 1, minWidth: 160 }}
+                style={{ flex: 1, minWidth: 155 }}
                 onClick={handleBuyNow}
                 disabled={product.stock === 0}
               >
                 Buy Now
               </button>
             </div>
+
+            <div className="pdp-trust-grid">
+              <div className="pdp-trust-item">
+                <Truck size={16} color="var(--black)" />
+                <strong>Free Express</strong>
+                <span>Orders ₹1,999+</span>
+              </div>
+              <div className="pdp-trust-item">
+                <RotateCcw size={16} color="var(--black)" />
+                <strong>30-Day Returns</strong>
+                <span>Easy size swaps</span>
+              </div>
+              <div className="pdp-trust-item">
+                <ShieldCheck size={16} color="var(--black)" />
+                <strong>100% Authentic</strong>
+                <span>Verified source</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <section style={{ marginTop: '4rem' }}>
+        <section style={{ marginTop: '4.5rem', paddingTop: '3rem', borderTop: '1px solid var(--gray-200)' }}>
           <h2 className="section-title">Customer Reviews</h2>
           <p className="section-sub">
             {product.rating.toFixed(1)} average rating across {product.reviews} reviews
@@ -406,36 +399,36 @@ export default function ProductDetails() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
               gap: '2rem',
               alignItems: 'start',
             }}
           >
             <div style={{ display: 'grid', gap: '1rem' }}>
               {reviewsList.length === 0 ? (
-                <p style={{ color: 'var(--gray-600)', margin: 0 }}>
-                  No written reviews yet. Be the first to review this pair!
-                </p>
+                <div className="premium-card" style={{ padding: '1.5rem', background: 'var(--surface)' }}>
+                  <p style={{ color: 'var(--gray-600)', margin: 0 }}>
+                    No written reviews yet. Be the first to review this pair!
+                  </p>
+                </div>
               ) : (
                 reviewsList.map((rev, idx) => (
                   <div
                     key={rev._id || idx}
                     className="premium-card"
-                    style={{
-                      padding: '1.15rem 1.25rem',
-                    }}
+                    style={{ padding: '1.25rem 1.35rem' }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                         <span
                           aria-hidden="true"
                           style={{
-                            width: 28,
-                            height: 28,
+                            width: 30,
+                            height: 30,
                             borderRadius: '50%',
                             background: 'var(--black)',
                             color: 'var(--accent)',
-                            fontSize: '0.75rem',
+                            fontSize: '0.76rem',
                             fontWeight: 800,
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -457,46 +450,68 @@ export default function ProductDetails() {
             </div>
 
             <div className="form-page" style={{ maxWidth: '100%', margin: 0 }}>
-              <h3 style={{ marginTop: 0 }}>Write a Review</h3>
+              <h3 style={{ marginTop: 0, fontFamily: 'var(--font-display)' }}>Write a Review</h3>
               {isAuthenticated ? (
                 hasReviewed ? (
                   <p style={{ color: 'var(--gray-600)', fontSize: '0.92rem', margin: 0 }}>
                     You have already submitted a review for this pair. Thank you for your feedback!
                   </p>
                 ) : (
-                <form onSubmit={handleReviewSubmit}>
-                  <label htmlFor="rev-rating">Rating</label>
-                  <select
-                    id="rev-rating"
-                    value={reviewRating}
-                    onChange={(e) => setReviewRating(Number(e.target.value))}
-                  >
-                    <option value={5}>5 ★ — Excellent</option>
-                    <option value={4}>4 ★ — Great</option>
-                    <option value={3}>3 ★ — Good</option>
-                    <option value={2}>2 ★ — Fair</option>
-                    <option value={1}>1 ★ — Poor</option>
-                  </select>
-                  <label htmlFor="rev-comment">Your Review</label>
-                  <textarea
-                    id="rev-comment"
-                    rows={3}
-                    required
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder="Share your thoughts on fit, comfort, and style..."
-                  />
-                  <button type="submit" className="btn btn-primary" disabled={submittingReview}>
-                    {submittingReview ? 'Posting...' : 'Submit Review'}
-                  </button>
-                </form>
+                  <form onSubmit={handleReviewSubmit}>
+                    <span style={{ display: 'block', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.45rem' }}>
+                      Your Rating
+                    </span>
+                    <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1rem' }} role="radiogroup" aria-label="Select rating">
+                      {[1, 2, 3, 4, 5].map((starVal) => {
+                        const active = starVal <= reviewRating;
+                        return (
+                          <button
+                            key={starVal}
+                            type="button"
+                            onClick={() => setReviewRating(starVal)}
+                            aria-label={`Rate ${starVal} out of 5`}
+                            aria-pressed={reviewRating === starVal}
+                            style={{
+                              width: 38,
+                              height: 38,
+                              borderRadius: 10,
+                              border: active ? '1.5px solid var(--star)' : '1.5px solid var(--gray-200)',
+                              background: active ? 'rgba(245, 158, 11, 0.1)' : 'var(--gray-50)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <Star
+                              size={18}
+                              fill={active ? 'var(--star)' : 'transparent'}
+                              color={active ? 'var(--star)' : 'var(--gray-400)'}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <label htmlFor="rev-comment">Your Review</label>
+                    <textarea
+                      id="rev-comment"
+                      rows={3}
+                      required
+                      value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)}
+                      placeholder="Share your thoughts on fit, comfort, and style..."
+                    />
+                    <button type="submit" className="btn btn-primary" disabled={submittingReview}>
+                      {submittingReview ? 'Posting...' : 'Submit Review'}
+                    </button>
+                  </form>
                 )
               ) : (
                 <div>
                   <p style={{ color: 'var(--gray-600)', fontSize: '0.92rem' }}>
                     Please sign in to post a verified review.
                   </p>
-                  <Link to="/login" className="btn btn-outline">
+                  <Link to="/login" className="btn btn-outline btn-sm">
                     Sign In
                   </Link>
                 </div>
@@ -506,10 +521,18 @@ export default function ProductDetails() {
         </section>
 
         {related.length > 0 && (
-          <section style={{ marginTop: '4rem' }}>
-            <h2 className="section-title">You May Also Like</h2>
+          <section style={{ marginTop: '4.5rem' }}>
+            <div className="section-head">
+              <div>
+                <h2 className="section-title">You May Also Like</h2>
+                <p className="section-sub" style={{ marginBottom: 0 }}>
+                  More pairs from {product.category}
+                </p>
+              </div>
+            </div>
             <ProductGrid
               products={related}
+              onQuickView={setQuickProduct}
               onAddToCart={(p, size, color) => {
                 addToCartWithToast(addToCart, showToast, p, size, color, 1);
               }}
@@ -517,6 +540,8 @@ export default function ProductDetails() {
           </section>
         )}
       </div>
+
+      <QuickViewModal product={quickProduct} onClose={() => setQuickProduct(null)} />
     </main>
   );
 }

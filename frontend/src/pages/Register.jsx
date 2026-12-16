@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -12,6 +13,7 @@ export default function Register() {
   const navigate = useNavigate();
 
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '' });
+  const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -51,55 +53,102 @@ export default function Register() {
   return (
     <main className="page">
       <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-        <form className="form-page" onSubmit={handleSubmit}>
-          <h1 className="section-title" style={{ fontSize: '1.75rem' }}>
-            Create Account
-          </h1>
-          <p className="section-sub" style={{ marginBottom: '1.5rem' }}>
-            Join ShoeKart for faster checkout and order tracking.
-          </p>
-
-          {error && (
-            <p
-              role="alert"
-              style={{
-                background: '#fee2e2',
-                color: '#b91c1c',
-                padding: '0.75rem',
-                borderRadius: 'var(--radius)',
-                fontSize: '0.875rem',
-              }}
-            >
-              {error}
+        <div className="auth-split">
+          <div className="auth-showcase">
+            <div>
+              <span className="eyebrow-tag eyebrow-tag--volt" style={{ marginBottom: '1rem' }}>
+                Join ShoeKart
+              </span>
+              <h2 className="section-title" style={{ color: '#fff', fontSize: '2rem' }}>
+                Built for sneaker enthusiasts.
+              </h2>
+              <p style={{ color: '#cbd5e1', fontSize: '0.94rem', margin: '0.5rem 0 0' }}>
+                Save your UK shoe sizes, manage addresses, and get instant access to seasonal drop promos.
+              </p>
+            </div>
+            <div className="auth-showcase__img">
+              <img src="/images/shoe-3d-volt.jpg" alt="ShoeKart Volt Sneaker" />
+            </div>
+            <p style={{ margin: 0, fontSize: '0.8rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <ShieldCheck size={15} color="var(--accent)" />
+              30-Day Hassle-Free Returns &amp; Exchanges
             </p>
-          )}
+          </div>
 
-          <label htmlFor="reg-name">Full Name</label>
-          <input id="reg-name" required value={form.name} onChange={update('name')} placeholder="Aarav Sharma" />
+          <form className="auth-form-pane" onSubmit={handleSubmit}>
+            <h1 className="section-title" style={{ fontSize: '1.85rem' }}>
+              Create Account
+            </h1>
+            <p className="section-sub" style={{ marginBottom: '1.35rem' }}>
+              Join ShoeKart for faster checkout and order tracking.
+            </p>
 
-          <label htmlFor="reg-email">Email</label>
-          <input id="reg-email" type="email" required value={form.email} onChange={update('email')} placeholder="you@example.com" />
+            {error && (
+              <p
+                role="alert"
+                style={{
+                  background: 'var(--danger-soft)',
+                  color: '#b91c1c',
+                  padding: '0.75rem',
+                  borderRadius: 'var(--radius)',
+                  fontSize: '0.875rem',
+                }}
+              >
+                {error}
+              </p>
+            )}
 
-          <label htmlFor="reg-phone">Phone (optional)</label>
-          <input id="reg-phone" type="tel" value={form.phone} onChange={update('phone')} placeholder="+91 98765 43210" />
+            <label htmlFor="reg-name">Full Name</label>
+            <input id="reg-name" required value={form.name} onChange={update('name')} placeholder="Aarav Sharma" />
 
-          <label htmlFor="reg-password">Password</label>
-          <input id="reg-password" type="password" required value={form.password} onChange={update('password')} placeholder="Min 6 characters" />
+            <label htmlFor="reg-email">Email</label>
+            <input id="reg-email" type="email" required value={form.email} onChange={update('email')} placeholder="you@example.com" />
 
-          <label htmlFor="reg-confirm">Confirm Password</label>
-          <input id="reg-confirm" type="password" required value={form.confirm} onChange={update('confirm')} placeholder="Re-enter password" />
+            <label htmlFor="reg-phone">Phone (optional)</label>
+            <input id="reg-phone" type="tel" value={form.phone} onChange={update('phone')} placeholder="+91 98765 43210" />
 
-          <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={submitting}>
-            {submitting ? 'Creating Account...' : 'Register'}
-          </button>
+            <label htmlFor="reg-password">Password</label>
+            <div className="input-password-wrap">
+              <input
+                id="reg-password"
+                type={showPass ? 'text' : 'password'}
+                required
+                value={form.password}
+                onChange={update('password')}
+                placeholder="Min 6 characters"
+              />
+              <button
+                type="button"
+                className="input-password-toggle"
+                onClick={() => setShowPass((v) => !v)}
+                aria-label={showPass ? 'Hide password' : 'Show password'}
+              >
+                {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
 
-          <p style={{ textAlign: 'center', marginTop: '1.25rem', marginBottom: 0, fontSize: '0.9rem' }}>
-            Already have an account?{' '}
-            <Link to="/login" style={{ fontWeight: 700, color: 'var(--secondary)' }}>
-              Sign In
-            </Link>
-          </p>
-        </form>
+            <label htmlFor="reg-confirm">Confirm Password</label>
+            <input
+              id="reg-confirm"
+              type={showPass ? 'text' : 'password'}
+              required
+              value={form.confirm}
+              onChange={update('confirm')}
+              placeholder="Re-enter password"
+            />
+
+            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={submitting}>
+              {submitting ? 'Creating Account...' : 'Register'}
+            </button>
+
+            <p style={{ textAlign: 'center', marginTop: '1.15rem', marginBottom: 0, fontSize: '0.9rem' }}>
+              Already have an account?{' '}
+              <Link to="/login" style={{ fontWeight: 700, color: 'var(--secondary)' }}>
+                Sign In
+              </Link>
+            </p>
+          </form>
+        </div>
       </div>
     </main>
   );
