@@ -8,7 +8,7 @@ const contactMessageSchema = new mongoose.Schema(
     message: { type: String, required: true, trim: true },
     status: { type: String, enum: ['New', 'Reviewed'], default: 'New' },
   },
-  { timestamps: true }
+  { timestamps: true, collection: 'shoekart_contact_messages' }
 );
 
 export default mongoose.model('ContactMessage', contactMessageSchema);

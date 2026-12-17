@@ -48,7 +48,7 @@ const orderSchema = new mongoose.Schema(
       default: 'Confirmed',
     },
   },
-  { timestamps: true }
+  { timestamps: true, collection: 'shoekart_orders' }
 );
 
 export default mongoose.model('Order', orderSchema);

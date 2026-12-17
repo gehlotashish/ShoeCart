@@ -41,7 +41,7 @@ const userSchema = new mongoose.Schema(
     resetTokenHash: { type: String, default: null },
     resetTokenExpires: { type: Date, default: null },
   },
-  { timestamps: true }
+  { timestamps: true, collection: 'shoekart_users' }
 );
 
 userSchema.methods.toSafeJSON = function toSafeJSON() {
