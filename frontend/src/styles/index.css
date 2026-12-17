@@ -1008,30 +1008,42 @@ textarea:focus-visible {
 .brand-strip__group {
   display: flex;
   align-items: center;
-  gap: 2rem;
-  padding-right: 2rem;
+  gap: 2.5rem;
+  padding-right: 2.5rem;
 }
 
 .brand-strip__item {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.9rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--gray-400);
-  padding: 0.4rem 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  height: 44px;
+  color: var(--gray-600);
+  opacity: 0.78;
+  padding: 0.45rem 1.05rem;
   border-radius: 999px;
   border: 1px solid transparent;
   white-space: nowrap;
-  transition: color var(--transition), background-color var(--transition),
+  transition: color var(--transition), opacity var(--transition), background-color var(--transition),
     border-color var(--transition), transform var(--transition);
 }
 
 .brand-strip__item:hover {
+  opacity: 1;
   color: var(--black);
   background: var(--accent-soft);
   border-color: rgba(12, 13, 18, 0.1);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+}
+
+.brand-strip__item:hover .brand-logo-svg {
+  color: var(--brand-hover, var(--black));
+}
+
+.brand-logo-svg {
+  display: block;
+  flex-shrink: 0;
+  transition: color var(--transition), transform var(--transition);
 }
 
 /* Service Pillars Strip */

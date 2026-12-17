@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, Truck, RotateCcw, Box } from 'lucide-react';
 import Hero from '../components/Hero';
+import BrandLogo from '../components/BrandLogo';
 import ProductGrid from '../components/ProductGrid';
 import QuickViewModal from '../components/QuickViewModal';
 import { CategoryGrid } from '../components/CategoryCard';
@@ -81,9 +82,11 @@ export default function Home() {
                   key={`${dup}-${brand}`}
                   to={`/search?q=${encodeURIComponent(brand)}`}
                   tabIndex={dup === 1 ? -1 : undefined}
+                  aria-label={`Shop ${brand}`}
+                  title={brand}
                   className="brand-strip__item"
                 >
-                  {brand}
+                  <BrandLogo brand={brand} />
                 </Link>
               ))}
             </div>
