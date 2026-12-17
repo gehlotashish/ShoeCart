@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle, CreditCard, FileText, ShieldCheck, Smartphone, Banknote, X } from 'lucide-react';
+import { CheckCircle, CreditCard, FileText, MailCheck, ShieldCheck, Smartphone, Banknote, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../context/ProductsContext';
@@ -60,6 +60,7 @@ export default function Checkout() {
   };
   const [submitting, setSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
+  const [emailStatus, setEmailStatus] = useState(null);
   const [showInvoice, setShowInvoice] = useState(false);
   const [simGateway, setSimGateway] = useState(null);
 
@@ -80,6 +81,7 @@ export default function Checkout() {
     clearCart();
     refreshProducts();
     setPlacedOrder(data.order);
+    setEmailStatus(data.notification || null);
     showToast('Order placed successfully!');
   };
 
@@ -177,11 +179,18 @@ export default function Checkout() {
             <CheckCircle size={40} color="#16a34a" />
           </div>
           <h1 className="section-title">Order Confirmed!</h1>
-          <p className="section-sub" style={{ marginBottom: '1.5rem' }}>
+          <p className="section-sub" style={{ marginBottom: '1.15rem' }}>
             Thank you, {placedOrder.customer.name}. Your order{' '}
             <strong>{placedOrder.orderId}</strong> for <strong>{formatPrice(placedOrder.total)}</strong>{' '}
             ({placedOrder.payment} · {placedOrder.paymentStatus}) has been saved.
           </p>
+          {emailStatus?.emailSent && (
+            <div style={{ marginBottom: '1.5rem' }}>
+              <span className="status-pill status-pill--delivered" style={{ padding: '0.4rem 0.9rem', fontSize: '0.82rem' }}>
+                <MailCheck size={15} /> Order receipt emailed to {placedOrder.customer.email}
+              </span>
+            </div>
+          )}
           <div style={{ display: 'flex', gap: '0.85rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-accent" onClick={() => setShowInvoice(true)}>
               <FileText size={16} /> View / Print Invoice

@@ -4,6 +4,7 @@ import Product from '../models/Product.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { evaluatePromo } from '../utils/promos.js';
 import { hasRazorpayKeys, verifyRazorpaySignature } from '../utils/payments.js';
+import { sendOrderConfirmationEmail } from '../utils/mailer.js';
 
 const router = Router();
 
@@ -116,7 +117,9 @@ router.post('/', optionalAuth, async (req, res, next) => {
       await req.user.save();
     }
 
-    res.status(201).json({ order });
+    const notification = await sendOrderConfirmationEmail(order.toObject());
+
+    res.status(201).json({ order, notification });
   } catch (err) {
     next(err);
   }

@@ -7,6 +7,7 @@ import { filterProducts, searchProducts, sortProducts } from '../frontend/src/ut
 import { apiRequest, buildApiUrl } from '../frontend/src/utils/api.js';
 import { computeAddToCart, getAvailableStockForProduct } from '../frontend/src/utils/cartHelpers.js';
 import { products } from '../frontend/src/data/products.js';
+import { buildOrderEmailContent, sendOrderConfirmationEmail } from '../backend/utils/mailer.js';
 
 describe('evaluatePromo', () => {
   it('applies SUMMER50 percentage discount with cap for orders >= 999', () => {
@@ -211,5 +212,56 @@ describe('Cart stock enforcement helpers', () => {
     assert.equal(step3.ok, false);
     assert.equal(step3.reason, 'stock_limit');
     assert.equal(getAvailableStockForProduct(step2.items, '99', 3, '99-8-Black'), 2);
+  });
+});
+
+describe('Order confirmation email builder & dispatcher', () => {
+  const sampleOrder = {
+    orderId: 'SK-TEST-101',
+    customer: { name: 'Aarav <script>alert(1)</script>', email: 'aarav@example.com', phone: '9876543210' },
+    address: '12 MG Road, Bengaluru 560001',
+    payment: 'COD',
+    paymentStatus: 'COD',
+    items: [
+      { name: 'Air Jordan II Retro', size: 9, color: 'Black', quantity: 2, price: 1599 },
+    ],
+    subtotal: 3198,
+    promoCode: 'SUMMER50',
+    promoDiscount: 480,
+    deliveryCharge: 0,
+    total: 2718,
+  };
+
+  it('builds escaped HTML and plaintext receipt with totals', () => {
+    const { subject, text, html } = buildOrderEmailContent(sampleOrder);
+    assert.match(subject, /SK-TEST-101/);
+    assert.match(text, /Air Jordan II Retro/);
+    assert.match(text, /SUMMER50/);
+    assert.match(html, /SK-TEST-101/);
+    assert.equal(html.includes('<script>alert(1)</script>'), false);
+    assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  });
+
+  it('falls back gracefully when SMTP credentials are missing', async () => {
+    const res = await sendOrderConfirmationEmail(sampleOrder, { env: {} });
+    assert.deepEqual(res, { emailSent: false, mode: 'disabled' });
+  });
+
+  it('dispatches email to customer and bcc admin when transport is provided', async () => {
+    let sentPayload = null;
+    const mockTransport = {
+      async sendMail(payload) {
+        sentPayload = payload;
+        return { messageId: 'mock-id' };
+      },
+    };
+    const res = await sendOrderConfirmationEmail(sampleOrder, {
+      transport: mockTransport,
+      env: { SMTP_USER: 'store@shoekart.in', ADMIN_NOTIFY_EMAIL: 'admin@shoekart.in' },
+    });
+    assert.deepEqual(res, { emailSent: true, mode: 'smtp' });
+    assert.equal(sentPayload.to, 'aarav@example.com');
+    assert.equal(sentPayload.bcc, 'admin@shoekart.in');
+    assert.match(sentPayload.subject, /SK-TEST-101/);
   });
 });

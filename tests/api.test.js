@@ -228,9 +228,10 @@ describe('ShoeKart API integration', () => {
       }),
     });
     assert.equal(orderRes.status, 201);
-    const { order } = await orderRes.json();
+    const { order, notification } = await orderRes.json();
     createdOrderId = order.orderId;
     assert.equal(order.paymentStatus, 'Paid');
+    assert.equal(typeof notification?.emailSent, 'boolean');
 
     const afterOrderProd = await (await fetch(`${BASE}/api/products/1`)).json();
     assert.equal(afterOrderProd.product.stock, initialStock - 2);
