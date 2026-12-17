@@ -7,7 +7,7 @@ import { filterProducts, searchProducts, sortProducts } from '../frontend/src/ut
 import { apiRequest, buildApiUrl } from '../frontend/src/utils/api.js';
 import { computeAddToCart, getAvailableStockForProduct } from '../frontend/src/utils/cartHelpers.js';
 import { products } from '../frontend/src/data/products.js';
-import { buildOrderEmailContent, sendOrderConfirmationEmail } from '../backend/utils/mailer.js';
+import { buildOrderEmailContent, buildOwnerOrderEmailContent, sendOrderConfirmationEmail } from '../backend/utils/mailer.js';
 
 describe('evaluatePromo', () => {
   it('applies SUMMER50 percentage discount with cap for orders >= 999', () => {
@@ -232,37 +232,48 @@ describe('Order confirmation email builder & dispatcher', () => {
     total: 2718,
   };
 
-  it('builds escaped HTML and plaintext receipt with totals', () => {
-    const { subject, text, html } = buildOrderEmailContent(sampleOrder);
-    assert.match(subject, /SK-TEST-101/);
-    assert.match(text, /Air Jordan II Retro/);
-    assert.match(text, /SUMMER50/);
-    assert.match(html, /SK-TEST-101/);
-    assert.equal(html.includes('<script>alert(1)</script>'), false);
-    assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  it('builds escaped HTML and plaintext receipt for both customer and shop owner', () => {
+    const cust = buildOrderEmailContent(sampleOrder);
+    assert.match(cust.subject, /^Order Confirmed \(SK-TEST-101\)/);
+    assert.match(cust.text, /Air Jordan II Retro/);
+    assert.match(cust.text, /SUMMER50/);
+    assert.match(cust.html, /SK-TEST-101/);
+    assert.equal(cust.html.includes('<script>alert(1)</script>'), false);
+    assert.ok(cust.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+
+    const owner = buildOwnerOrderEmailContent(sampleOrder);
+    assert.match(owner.subject, /^New Order Received \(SK-TEST-101\)/);
+    assert.match(owner.html, /New Order Received/);
+    assert.match(owner.html, /aarav@example\.com/);
   });
 
   it('falls back gracefully when SMTP credentials are missing', async () => {
     const res = await sendOrderConfirmationEmail(sampleOrder, { env: {} });
-    assert.deepEqual(res, { emailSent: false, mode: 'disabled' });
+    assert.deepEqual(res, { emailSent: false, adminEmailSent: false, mode: 'disabled' });
   });
 
-  it('dispatches email to customer and bcc admin when transport is provided', async () => {
-    let sentPayload = null;
+  it('dispatches confirmation email to customer and order-received email to shop owner', async () => {
+    const sentPayloads = [];
     const mockTransport = {
       async sendMail(payload) {
-        sentPayload = payload;
-        return { messageId: 'mock-id' };
+        sentPayloads.push(payload);
+        return { messageId: `mock-${sentPayloads.length}` };
       },
     };
     const res = await sendOrderConfirmationEmail(sampleOrder, {
       transport: mockTransport,
-      env: { SMTP_USER: 'store@shoekart.in', SMTP_FROM: 'ShoeKart', ADMIN_NOTIFY_EMAIL: 'admin@shoekart.in' },
+      env: { SMTP_USER: 'store@shoekart.in', SMTP_FROM: 'ShoeKart', ADMIN_NOTIFY_EMAIL: 'gehlotashish5000@gmail.com' },
     });
-    assert.deepEqual(res, { emailSent: true, mode: 'smtp' });
-    assert.equal(sentPayload.from, 'ShoeKart <store@shoekart.in>');
-    assert.equal(sentPayload.to, 'aarav@example.com');
-    assert.equal(sentPayload.bcc, 'admin@shoekart.in');
-    assert.match(sentPayload.subject, /SK-TEST-101/);
+    assert.deepEqual(res, { emailSent: true, adminEmailSent: true, mode: 'smtp' });
+    assert.equal(sentPayloads.length, 2);
+
+    assert.equal(sentPayloads[0].from, 'ShoeKart <store@shoekart.in>');
+    assert.equal(sentPayloads[0].to, 'aarav@example.com');
+    assert.match(sentPayloads[0].subject, /^Order Confirmed \(SK-TEST-101\)/);
+
+    assert.equal(sentPayloads[1].from, 'ShoeKart <store@shoekart.in>');
+    assert.equal(sentPayloads[1].to, 'gehlotashish5000@gmail.com');
+    assert.equal(sentPayloads[1].replyTo, 'aarav@example.com');
+    assert.match(sentPayloads[1].subject, /^New Order Received \(SK-TEST-101\)/);
   });
 });

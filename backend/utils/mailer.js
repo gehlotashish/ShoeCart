@@ -8,6 +8,8 @@ const HTML_ESCAPE_MAP = {
   "'": '&#39;',
 };
 
+const DEFAULT_ADMIN_EMAIL = 'gehlotashish5000@gmail.com';
+
 /**
  * Escape HTML special characters in user-supplied order strings.
  */
@@ -27,9 +29,10 @@ export function isEmailConfigured(env = process.env) {
 }
 
 /**
- * Build subject, plain-text, and responsive HTML receipt content for a confirmed order.
+ * Build subject, plain-text, and responsive HTML receipt content for customer or shop owner.
  */
-export function buildOrderEmailContent(order) {
+function buildOrderReceiptEmail(order, variant = 'customer') {
+  const isOwner = variant === 'owner';
   const orderId = String(order.orderId || '');
   const customerName = String(order.customer?.name || 'Customer');
   const customerEmail = String(order.customer?.email || '');
@@ -44,12 +47,21 @@ export function buildOrderEmailContent(order) {
   const deliveryCharge = Number(order.deliveryCharge || 0);
   const total = Number(order.total || 0);
 
-  const subject = `Order Confirmed (${orderId}) — ShoeKart`;
+  const subject = isOwner
+    ? `New Order Received (${orderId}) — ${formatInr(total)} | ShoeKart`
+    : `Order Confirmed (${orderId}) — ShoeKart`;
+
+  const badgeText = isOwner ? 'New Order Received' : 'Order Confirmed';
+  const headline = isOwner
+    ? `New order from ${customerName} (${formatInr(total)})`
+    : `Thank you for your order, ${customerName}!`;
 
   const textLines = [
-    `Hi ${customerName},`,
+    isOwner ? `New ShoeKart Order Received: ${orderId}` : `Hi ${customerName},`,
     '',
-    `Thank you for shopping with ShoeKart! Your order ${orderId} is confirmed.`,
+    isOwner
+      ? `Customer: ${customerName} (${customerEmail})`
+      : `Thank you for shopping with ShoeKart! Your order ${orderId} is confirmed.`,
     `Payment: ${payment} (${paymentStatus})`,
     `Shipping Address: ${address}`,
     customerPhone ? `Phone: ${customerPhone}` : null,
@@ -67,7 +79,7 @@ export function buildOrderEmailContent(order) {
     `Delivery: ${deliveryCharge > 0 ? formatInr(deliveryCharge) : 'Free'}`,
     `Grand Total: ${formatInr(total)}`,
     '',
-    'Thank you for choosing ShoeKart!',
+    isOwner ? 'Log in to ShoeKart Admin to manage fulfillment.' : 'Thank you for choosing ShoeKart!',
   ].filter((line) => line !== null);
 
   const itemRowsHtml = items
@@ -102,13 +114,13 @@ export function buildOrderEmailContent(order) {
               </td>
               <td style="text-align:right;">
                 <span style="display:inline-block;background:#e5ff00;color:#0c0d12;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:0.04em;text-transform:uppercase;">
-                  Order Confirmed
+                  ${escapeHtml(badgeText)}
                 </span>
               </td>
             </tr>
           </table>
           <h1 style="margin:18px 0 6px;font-size:22px;line-height:1.25;color:#ffffff;">
-            Thank you for your order, ${escapeHtml(customerName)}!
+            ${escapeHtml(headline)}
           </h1>
           <p style="margin:0;font-size:13px;color:#cbd5e1;">
             Order ID: <strong style="color:#e5ff00;">${escapeHtml(orderId)}</strong> &middot; ${escapeHtml(payment)} (${escapeHtml(paymentStatus)})
@@ -147,7 +159,7 @@ export function buildOrderEmailContent(order) {
           </table>
 
           <div style="margin-top:22px;padding:14px 16px;background:#f7f8fa;border:1px solid #e3e6ec;border-radius:12px;font-size:13px;line-height:1.5;">
-            <strong style="display:block;margin-bottom:4px;color:#0c0d12;">Shipping Details</strong>
+            <strong style="display:block;margin-bottom:4px;color:#0c0d12;">${isOwner ? 'Customer &amp; Shipping Details' : 'Shipping Details'}</strong>
             <span style="color:#525968;">
               ${escapeHtml(customerName)} (${escapeHtml(customerEmail)})<br/>
               ${escapeHtml(address)}
@@ -158,7 +170,7 @@ export function buildOrderEmailContent(order) {
       </tr>
       <tr>
         <td style="padding:16px 28px;background:#f7f8fa;border-top:1px solid #e3e6ec;font-size:12px;color:#525968;text-align:center;">
-          100% Authentic &middot; Free Delivery Above ₹1,999 &middot; 30-Day Easy Returns
+          ${isOwner ? 'ShoeKart Store Notification &middot; Reply directly to contact the customer' : '100% Authentic &middot; Free Delivery Above ₹1,999 &middot; 30-Day Easy Returns'}
         </td>
       </tr>
     </table>
@@ -170,6 +182,20 @@ export function buildOrderEmailContent(order) {
     text: textLines.join('\n'),
     html,
   };
+}
+
+/**
+ * Build customer order confirmation email content.
+ */
+export function buildOrderEmailContent(order) {
+  return buildOrderReceiptEmail(order, 'customer');
+}
+
+/**
+ * Build shop-owner "New Order Received" email content.
+ */
+export function buildOwnerOrderEmailContent(order) {
+  return buildOrderReceiptEmail(order, 'owner');
 }
 
 let cachedTransporterKey = '';
@@ -196,7 +222,7 @@ function getTransporter(env = process.env) {
 }
 
 /**
- * Send order confirmation email to the customer (and BCC admin if configured).
+ * Send order confirmation email to the customer AND a dedicated "New Order Received" email to the shop owner.
  * Never throws so order creation always succeeds even if SMTP is unconfigured or offline.
  */
 export async function sendOrderConfirmationEmail(order, options = {}) {
@@ -205,11 +231,11 @@ export async function sendOrderConfirmationEmail(order, options = {}) {
   const customerEmail = String(order?.customer?.email || '').trim().toLowerCase();
 
   if (!customerEmail) {
-    return { emailSent: false, mode: 'disabled' };
+    return { emailSent: false, adminEmailSent: false, mode: 'disabled' };
   }
 
   if (!options.transport && !isEmailConfigured(env)) {
-    return { emailSent: false, mode: 'disabled' };
+    return { emailSent: false, adminEmailSent: false, mode: 'disabled' };
   }
 
   const smtpUser = String(env.SMTP_USER || '').trim();
@@ -220,31 +246,63 @@ export async function sendOrderConfirmationEmail(order, options = {}) {
       ? rawFrom
       : `${rawFrom} <${senderAddr}>`
     : `ShoeKart <${senderAddr}>`;
-  const adminEmail = String(env.ADMIN_NOTIFY_EMAIL || smtpUser || '').trim().toLowerCase();
-  const bcc = adminEmail && adminEmail !== customerEmail ? adminEmail : undefined;
-  const { subject, text, html } = buildOrderEmailContent(order);
+  const adminEmail = String(env.ADMIN_NOTIFY_EMAIL || DEFAULT_ADMIN_EMAIL).trim().toLowerCase();
 
+  const customerMsg = buildOrderEmailContent(order);
+  const ownerMsg = buildOwnerOrderEmailContent(order);
   const transporter = options.transport || getTransporter(env);
 
   let timer;
   try {
-    await Promise.race([
+    const sendTasks = [
       transporter.sendMail({
         from,
         to: customerEmail,
-        ...(bcc ? { bcc } : {}),
-        subject,
-        text,
-        html,
+        subject: customerMsg.subject,
+        text: customerMsg.text,
+        html: customerMsg.html,
       }),
+      adminEmail
+        ? transporter.sendMail({
+            from,
+            to: adminEmail,
+            replyTo: customerEmail,
+            subject: ownerMsg.subject,
+            text: ownerMsg.text,
+            html: ownerMsg.html,
+          })
+        : Promise.resolve(null),
+    ];
+
+    const results = await Promise.race([
+      Promise.allSettled(sendTasks),
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error('SMTP timeout')), timeoutMs);
       }),
     ]);
-    return { emailSent: true, mode: 'smtp' };
+
+    const emailSent = results[0]?.status === 'fulfilled';
+    const adminEmailSent = Boolean(adminEmail) && results[1]?.status === 'fulfilled';
+    const firstErr =
+      results[0]?.status === 'rejected'
+        ? results[0].reason?.message
+        : results[1]?.status === 'rejected'
+          ? results[1].reason?.message
+          : null;
+
+    if (firstErr) {
+      console.error('[mailer] Partial/failed order email delivery:', firstErr);
+    }
+
+    return {
+      emailSent,
+      adminEmailSent,
+      mode: emailSent || adminEmailSent ? 'smtp' : 'failed',
+      ...(firstErr && !emailSent ? { error: firstErr } : {}),
+    };
   } catch (err) {
     console.error('[mailer] Failed to send order confirmation email:', err.message);
-    return { emailSent: false, mode: 'failed', error: err.message };
+    return { emailSent: false, adminEmailSent: false, mode: 'failed', error: err.message };
   } finally {
     if (timer) clearTimeout(timer);
   }
