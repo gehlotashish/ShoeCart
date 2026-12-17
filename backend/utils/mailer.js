@@ -213,7 +213,13 @@ export async function sendOrderConfirmationEmail(order, options = {}) {
   }
 
   const smtpUser = String(env.SMTP_USER || '').trim();
-  const from = String(env.SMTP_FROM || '').trim() || `ShoeKart <${smtpUser || 'orders@shoekart.in'}>`;
+  const rawFrom = String(env.SMTP_FROM || '').trim();
+  const senderAddr = smtpUser || 'orders@shoekart.in';
+  const from = rawFrom
+    ? rawFrom.includes('@')
+      ? rawFrom
+      : `${rawFrom} <${senderAddr}>`
+    : `ShoeKart <${senderAddr}>`;
   const adminEmail = String(env.ADMIN_NOTIFY_EMAIL || smtpUser || '').trim().toLowerCase();
   const bcc = adminEmail && adminEmail !== customerEmail ? adminEmail : undefined;
   const { subject, text, html } = buildOrderEmailContent(order);

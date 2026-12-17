@@ -257,9 +257,10 @@ describe('Order confirmation email builder & dispatcher', () => {
     };
     const res = await sendOrderConfirmationEmail(sampleOrder, {
       transport: mockTransport,
-      env: { SMTP_USER: 'store@shoekart.in', ADMIN_NOTIFY_EMAIL: 'admin@shoekart.in' },
+      env: { SMTP_USER: 'store@shoekart.in', SMTP_FROM: 'ShoeKart', ADMIN_NOTIFY_EMAIL: 'admin@shoekart.in' },
     });
     assert.deepEqual(res, { emailSent: true, mode: 'smtp' });
+    assert.equal(sentPayload.from, 'ShoeKart <store@shoekart.in>');
     assert.equal(sentPayload.to, 'aarav@example.com');
     assert.equal(sentPayload.bcc, 'admin@shoekart.in');
     assert.match(sentPayload.subject, /SK-TEST-101/);
